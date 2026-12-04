@@ -12,6 +12,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { BackButton, ProgressRing, SectionLabel } from '../components/Shared';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 import { getData, setData } from '../utils/storage';
 import { programmerNotificationDansSecondes, annulerNotifications } from '../utils/notifications';
 
@@ -123,6 +124,7 @@ export default function MeditationScreen({ navigation }) {
     const s = seanceOuverte;
     return (
       <View style={[styles.root, { backgroundColor: theme.bg }]}>
+        <FondModule theme={theme} />
         <View style={[styles.header, { borderColor: theme.border }]}>
           <BackButton onPress={fermerSeance} />
           <Text style={styles.headerTitle} numberOfLines={1}>{s.icon} {s.nom}</Text>
@@ -160,6 +162,7 @@ export default function MeditationScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>🧘 Méditation</Text>

@@ -26,6 +26,7 @@ import {
 } from '../utils/customModules';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 
 const COULEURS_DISPONIBLES = Object.values(PALETTE).filter(c => c.startsWith('#'));
 const ICONES_SUGGEREES = ['⭐', '🎣', '📦', '🚗', '💪', '🎮', '📚', '🐶', '🌿', '💼', '🎨', '🏠', '✈️', '💰', '🔧', '🎬'];
@@ -134,6 +135,7 @@ export default function CreerModuleScreen({ navigation, route }) {
   if (chargement) {
     return (
       <View style={[styles.root, { backgroundColor: theme.bg }]}>
+        <FondModule theme={theme} />
         <View style={[styles.header, { borderColor: theme.border }]}>
           <BackButton onPress={() => navigation.goBack()} />
           <Text style={styles.headerTitle}>Chargement...</Text>
@@ -144,6 +146,7 @@ export default function CreerModuleScreen({ navigation, route }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>{enEdition ? '✏️ Modifier le module' : '✨ Créer un module'}</Text>

@@ -13,6 +13,7 @@ import { BackButton, SectionLabel } from '../components/Shared';
 import { getData, setData } from '../utils/storage';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 
 const CLE_HUMEUR = 'humeur_historique';
 
@@ -95,6 +96,7 @@ export default function HumeurScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>😊 Humeur</Text>

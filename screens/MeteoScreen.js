@@ -14,6 +14,7 @@ import { getAllApiKeys } from '../utils/apiKeys';
 import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 import { getMeteoReelle } from '../utils/weatherCaller';
 import { getPhaseLunaireActuelle, getProchainesPhasesPrincipales } from '../utils/moonPhase';
 import { cacherMeteoPourWidget, refreshKiraWidget } from '../utils/widgetUpdater';
@@ -122,6 +123,7 @@ export default function MeteoScreen({ navigation }) {
   if (loading || !meteo) {
     return (
       <View style={[styles.root, { backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }]}>
+        <FondModule theme={theme} />
         <ActivityIndicator color={theme.accent} size="large" />
         <Text style={{ color: '#666677', marginTop: 12, fontSize: 12 }}>Récupération de la météo...</Text>
       </View>
@@ -135,6 +137,7 @@ export default function MeteoScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       {fxEnabled && effect === 'rain' && <RainEffect enabled={true} />}
       {fxEnabled && effect === 'frost' && <FrostEffect enabled={true} />}
 

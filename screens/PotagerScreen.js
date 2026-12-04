@@ -20,6 +20,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import * as ImagePicker from 'expo-image-picker';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 import { getData, setData } from '../utils/storage';
 import { getAllApiKeys, getActiveAiProvider, AI_PROVIDERS } from '../utils/apiKeys';
 import { analyserPlante } from '../utils/plantAnalyzer';
@@ -260,6 +261,7 @@ export default function PotagerScreen({ navigation }) {
     if (!p) { setPlanteOuverte(null); return null; }
     return (
       <View style={[styles.root, { backgroundColor: theme.bg }]}>
+        <FondModule theme={theme} />
         <View style={[styles.header, { borderColor: theme.border }]}>
           <BackButton onPress={() => { setPlanteOuverte(null); setEditionDatePlantation(false); setAjoutNoteVisible(false); }} />
           <Text style={styles.headerTitle} numberOfLines={1}>{p.icon} {p.n}</Text>
@@ -378,6 +380,7 @@ export default function PotagerScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>🌱 Potager</Text>

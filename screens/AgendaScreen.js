@@ -34,6 +34,7 @@ import { getData, setData } from '../utils/storage';
 import { refreshKiraWidget } from '../utils/widgetUpdater';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 
 const COLORS = [PALETTE.purple, PALETTE.pink, PALETTE.teal, PALETTE.orange, PALETTE.blue, PALETTE.magenta];
 
@@ -170,6 +171,7 @@ export default function AgendaScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>📅 Agenda</Text>

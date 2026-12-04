@@ -30,6 +30,7 @@ import {
 } from '../utils/customModules';
 import { getTheme } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 
 /**
  * Construit un nouvel élément vide conforme aux champs de la définition
@@ -74,6 +75,7 @@ export default function ModulePersonnaliseScreen({ navigation, route }) {
   if (chargement || !definition) {
     return (
       <View style={[styles.root, { backgroundColor: theme.bg }]}>
+        <FondModule theme={theme} />
         <View style={[styles.header, { borderColor: theme.border }]}>
           <BackButton onPress={() => navigation.goBack()} />
           <Text style={styles.headerTitle}>Chargement...</Text>
@@ -126,6 +128,7 @@ export default function ModulePersonnaliseScreen({ navigation, route }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>{definition.icon} {definition.nom}</Text>

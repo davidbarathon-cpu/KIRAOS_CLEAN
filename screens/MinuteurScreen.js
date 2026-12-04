@@ -14,6 +14,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { BackButton, ProgressRing } from '../components/Shared';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 import { enregistrerSession, getStatistiques } from '../utils/minuteurHistorique';
 import { programmerNotificationDansSecondes, annulerNotifications } from '../utils/notifications';
 
@@ -110,6 +111,7 @@ export default function MinuteurScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => { stopper(false); navigation.goBack(); }} />
         <Text style={styles.headerTitle}>⏱️ Minuteur</Text>

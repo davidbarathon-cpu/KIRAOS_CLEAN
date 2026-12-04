@@ -20,6 +20,7 @@ import { BackButton, KiraHeaderIcon } from '../components/Shared';
 import { getActiveTraductionProvider, getAllApiKeys, setActiveTraductionProvider, TRADUCTION_PROVIDERS } from '../utils/apiKeys';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 import { traduireTexte } from '../utils/translationCaller';
 
 const LANGUES = [
@@ -85,6 +86,7 @@ export default function TraductionScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>🌍 Traduction</Text>

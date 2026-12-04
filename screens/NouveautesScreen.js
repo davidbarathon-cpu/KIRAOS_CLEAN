@@ -10,6 +10,7 @@ import { BackButton } from '../components/Shared';
 import { marquerNouveautesCommeVues, NOUVEAUTES } from '../utils/nouveautes';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 
 export default function NouveautesScreen({ navigation }) {
   const theme = useKiraTheme();
@@ -21,6 +22,7 @@ export default function NouveautesScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>🆕 Nouveautés</Text>

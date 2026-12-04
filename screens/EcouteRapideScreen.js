@@ -19,6 +19,7 @@ import { detecterCreationEvenement } from '../utils/kiraIntents';
 import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 import { demanderPermissionMicro, ecouterUneCommande, verifierPermissionMicro } from '../utils/voiceInput';
 
 export default function EcouteRapideScreen({ navigation }) {
@@ -144,6 +145,7 @@ export default function EcouteRapideScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={styles.content}>
         <Animated.View style={{ transform: [{ scale: etat === 'ecoute' ? pulseAnim : 1 }] }}>
           <KiraIcon size={100} color={theme.accent} iconId={kiraIconActive} emojiSize={48} modeEco={modeEco} />

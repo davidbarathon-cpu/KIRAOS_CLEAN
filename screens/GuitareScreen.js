@@ -19,6 +19,7 @@ import { enregistrerSession, getProgression, getStatistiquesGlobales } from '../
 import { getDefiDuJour, marquerDefiReleve } from '../utils/defisCreatifs';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 
 // Données des séries d'exercices (guitare + chant)
 const SERIES_GUITARE = [
@@ -211,6 +212,7 @@ export default function GuitareScreen({ navigation }) {
     const e = s.exos[exoIdx];
     return (
       <View style={[styles.root, { backgroundColor: theme.bg }]}>
+        <FondModule theme={theme} />
         <View style={[styles.header, { borderColor: theme.border }]}>
           <BackButton onPress={() => { if (metroOn) { arreterMetro(); setMetroOn(false); enregistrerSiSessionValide(); } setExoIdx(null); }} />
           <Text style={styles.headerTitle} numberOfLines={1}>{e.n}</Text>
@@ -269,6 +271,7 @@ export default function GuitareScreen({ navigation }) {
     const s = series[serieIdx];
     return (
       <View style={[styles.root, { backgroundColor: theme.bg }]}>
+        <FondModule theme={theme} />
         <View style={[styles.header, { borderColor: theme.border }]}>
           <BackButton onPress={() => setSerieIdx(null)} />
           <Text style={styles.headerTitle}>{s.t}</Text>
@@ -296,6 +299,7 @@ export default function GuitareScreen({ navigation }) {
   // ── Vue principale : liste des séries ──
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>🎸 Guitare & 🎤 Chant</Text>

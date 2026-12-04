@@ -8,6 +8,7 @@ import { getAllApiKeys, getActiveAiProvider, AI_PROVIDERS } from '../utils/apiKe
 import { getData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 
 export default function CuisineScreen({ navigation }) {
   const theme = useKiraTheme();
@@ -53,6 +54,7 @@ export default function CuisineScreen({ navigation }) {
   if (loading) {
     return (
       <View style={[styles.root, { backgroundColor: theme.bg, alignItems: 'center', justifyContent: 'center' }]}>
+        <FondModule theme={theme} />
         <ActivityIndicator color={theme.accent} size="large" />
         <Text style={{ color: '#666677', marginTop: 12, fontSize: 12 }}>
           Kira prépare tes recettes du jour...
@@ -66,6 +68,7 @@ export default function CuisineScreen({ navigation }) {
     if (!r) { setRecipeIdx(null); return null; }
     return (
       <View style={[styles.root, { backgroundColor: theme.bg }]}>
+        <FondModule theme={theme} />
         <View style={[styles.header, { borderColor: theme.border }]}>
           <BackButton onPress={() => setRecipeIdx(null)} />
           <View style={{ flex: 1 }}>
@@ -118,6 +121,7 @@ export default function CuisineScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>🍽 Cuisine du jour</Text>

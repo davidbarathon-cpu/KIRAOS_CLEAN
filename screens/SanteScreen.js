@@ -21,6 +21,7 @@ import { ajouterEau, genererConseilSante, getSanteDuJour, mettreAJourSante } fro
 import { getData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 import { refreshKiraWidget } from '../utils/widgetUpdater';
 
 const BOUTONS_EAU = [
@@ -115,6 +116,7 @@ export default function SanteScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>❤️ Santé</Text>

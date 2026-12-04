@@ -23,6 +23,7 @@ import { BackButton } from '../components/Shared';
 import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 
 const COLORS = [PALETTE.purple, PALETTE.orange, PALETTE.teal, PALETTE.pink, PALETTE.blue, PALETTE.violet, PALETTE.magenta, PALETTE.green];
 
@@ -94,6 +95,7 @@ export default function NotesScreen({ navigation, route }) {
     const note = notes[editIdx];
     return (
       <View style={[styles.root, { backgroundColor: theme.bg }]}>
+        <FondModule theme={theme} />
         <View style={[styles.header, { borderColor: theme.border }]}>
           <BackButton onPress={() => saveNoteEdit(editIdx)} />
           <Text style={styles.headerTitle} numberOfLines={1}>{note.t}</Text>
@@ -137,6 +139,7 @@ export default function NotesScreen({ navigation, route }) {
   // ── Vue liste des notes ──
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>📝 Notes</Text>

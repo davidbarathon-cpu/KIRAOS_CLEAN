@@ -13,6 +13,7 @@ import { BackButton, SectionLabel } from '../components/Shared';
 import { getFavoris, retirerFavori } from '../utils/cuisineFavoris';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 
 // LOT 88 — construit un texte lisible pour le partage natif (WhatsApp, SMS,
 // mail...), même esprit que l'export PDF santé/guitare existant mais sans
@@ -57,6 +58,7 @@ export default function CuisineFavorisScreen({ navigation }) {
     const r = recetteOuverte;
     return (
       <View style={[styles.root, { backgroundColor: theme.bg }]}>
+        <FondModule theme={theme} />
         <View style={[styles.header, { borderColor: theme.border }]}>
           <BackButton onPress={() => setRecetteOuverte(null)} />
           <View style={{ flex: 1 }}>
@@ -113,6 +115,7 @@ export default function CuisineFavorisScreen({ navigation }) {
   // ── Liste des favoris ──
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>⭐ Mes recettes favorites</Text>

@@ -36,6 +36,7 @@ import { getActualites } from '../utils/newsCaller';
 import { getData, setData } from '../utils/storage';
 import { getTheme, KIRA_STATE_LABELS, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 import { traduireTexte } from '../utils/translationCaller';
 import { demanderPermissionMicro, ecouterUneCommande, verifierPermissionMicro } from '../utils/voiceInput';
 
@@ -481,6 +482,7 @@ export default function KiraChatScreen({ navigation }) {
 
   return (
     <KeyboardAvoidingView style={[styles.root, { backgroundColor: theme.bg }]} behavior={Platform.OS === 'ios' ? 'padding' : undefined}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { backgroundColor: theme.accent + '15', borderColor: theme.accent + '30' }]}>
         <View style={styles.avatarWrap}>
           <KiraIcon size={42} color={theme.accent} iconId={kiraIconActive} emojiSize={20} kiraState={appState.kiraState} modeEco={modeEco} />

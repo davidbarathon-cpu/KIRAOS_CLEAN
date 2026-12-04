@@ -1849,3 +1849,9 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - GUIDE_MISES_A_JOUR.md : 🟢 en ligne / 🔴 build requis ; routine (npx expo export → git → eas update --branch preview) ; mise en route du canal ; règle : monter `version` à chaque gros build natif.
 - Convention à partir du lot 103 : chaque lot indique « 🟢 En ligne » ou « 🔴 Build requis ».
 - À valider : canal « preview » existe côté EAS et pointe sur la branche preview (eas channel:view preview).
+
+
+## LOT 103 — 🟢 En ligne — Fond aurore sur les modules
+- Nouveau components/FondModule.js (AuroraBackground intensité 0.55, couleurs thème + heure, respecte fondAnime/effetsVerre).
+- Inséré en 1er enfant de la vue racine de 25 écrans (hors Paramètres et Accueil).
+- Premier lot livré uniquement par `eas update` (canal preview, runtime 1.1.0).

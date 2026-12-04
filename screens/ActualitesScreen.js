@@ -24,6 +24,7 @@ import { getActualitesProvidersActifs, getAllApiKeys } from '../utils/apiKeys';
 import { getActualites } from '../utils/newsCaller';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
+import { FondModule } from '../components/FondModule'; // LOT 103
 
 const CATEGORIES = ['Tout', 'Tech', 'Santé', 'Sport', 'Musique', 'Environnement', 'Culture'];
 
@@ -60,6 +61,7 @@ export default function ActualitesScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={theme} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>📰 Actualités</Text>

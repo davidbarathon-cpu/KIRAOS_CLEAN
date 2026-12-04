@@ -1875,3 +1875,11 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - Paramètres : fond aurore (FondModule, avec prefs → fondAnime/effetsVerre) + 16 cartes en verre (providerCard, notifCard, importBox → VerreView).
 - components/VerreView.js : nouvel export `VerreLeger` (sans SVG : fond légèrement lumineux + liseré brillant en haut) pour les lignes de liste ; appliqué à itemRow (Courses, ModulePersonnalise) et depenseRow (Budget).
 - Non testé sur appareil. Reste : thème clair, groupes de pièces, HA sensors, Agenda OAuth 400, APK GitHub.
+
+## LOT 107 — 🟢 En ligne — Widget « Maxi » premium (04/12/2026)
+- Retour de David : le widget (lot 41) « n'est pas assez beau » (flat, ancien design).
+- widget/KiraMaxiWidget.js réécrit : fond dégradé diagonal + bordure lumineuse à la couleur d'humeur de Kira ; pastille d'humeur en dégradé ; heure 44 px avec halo (textShadow) ; météo, santé (3 tuiles verre avec barres dégradées), agenda (pastille ronde + dégradé), humeur/objectif (tuiles teintées), dicton avec liseré, bouton « Parler à Kira » dégradé violet.
+- Uniquement des propriétés officielles de react-native-android-widget 0.20.3 (backgroundGradient from/to/orientation, borderColor, flexGap, textShadow*, couleurs #RRGGBBAA). Mêmes données (getKiraWidgetSnapshot) et mêmes liens (kiraosclean://…).
+- app.json inchangé (taille 5×5 toujours) → livré en OTA ; le widget se redessine à la prochaine mise à jour (≤ 30 min) ou en le redimensionnant / le retirant puis le remettant.
+- Non testé sur appareil (rendu RemoteViews impossible à prévisualiser côté Claude).
+- À venir si besoin : widget paramétrable (blocs, couleurs) depuis l'appli.

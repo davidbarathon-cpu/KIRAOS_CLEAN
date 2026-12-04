@@ -1,0 +1,45 @@
+# Publie automatiquement une mise à jour en ligne (OTA) de Kira
+# à chaque envoi sur la branche main.
+# Réglage unique : secret EXPO_TOKEN (voir GUIDE_PUBLICATION_AUTO.md)
+name: Mise à jour en ligne Kira
+
+on:
+  push:
+    branches: [main]
+    paths-ignore:
+      - '**.md'
+      - 'android/**'
+  workflow_dispatch:
+
+concurrency:
+  group: maj-en-ligne
+  cancel-in-progress: true
+
+jobs:
+  publier:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+    steps:
+      - name: Vérifier le jeton Expo
+        run: |
+          if [ -z "$EXPO_TOKEN" ]; then
+            echo "::error::Secret EXPO_TOKEN absent. Voir GUIDE_PUBLICATION_AUTO.md"
+            exit 1
+          fi
+
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Installer les dépendances
+        run: npm install --legacy-peer-deps --no-audit --no-fund
+
+      - name: Publier la mise à jour sur le canal preview
+        run: |
+          MSG=$(git log -1 --pretty=%s | cut -c1-100)
+          npx --yes eas-cli@latest update --branch preview --environment preview --message "$MSG" --non-interactive

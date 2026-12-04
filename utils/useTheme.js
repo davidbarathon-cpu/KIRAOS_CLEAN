@@ -49,5 +49,14 @@ export function useKiraTheme() {
     : (prefs.theme || 'cosmos');
 
   const themeBase = getTheme(themeKey);
-  return { ...themeBase, accent: prefs.accent || themeBase.accent };
+  // LOT 98 — réglages « design vivant » (Paramètres → Apparence), tous activés
+  // par défaut ; le mode éco coupe les animations de fond.
+  return {
+    ...themeBase,
+    accent: prefs.accent || themeBase.accent,
+    fondAnime: prefs.fondAnime !== false && !prefs.modeEco,
+    effetsVerre: prefs.effetsVerre !== false,
+    apparitionAnimee: prefs.apparitionAnimee !== false && !prefs.modeEco,
+    modeEco: !!prefs.modeEco,
+  };
 }

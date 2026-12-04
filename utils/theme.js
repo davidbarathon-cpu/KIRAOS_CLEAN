@@ -2,27 +2,45 @@
 //  THEME.JS — Couleurs, thèmes, constantes visuelles
 // ═══════════════════════════════════════════
 
+// LOT 98 — thèmes ravivés : fonds bleu nuit/prune profonds (fini le brun terne),
+// surfaces plus claires, bordures colorées, et deux « lueurs » (glowA/glowB)
+// utilisées par le fond animé et les cartes en verre.
 export const THEMES = {
   cosmos: {
-    bg: '#05050f',
-    surface: '#0e0e1e',
-    border: 'rgba(108,99,255,0.15)',
-    accent: '#6C63FF',
+    bg: '#060820',
+    surface: '#10133a',
+    border: 'rgba(129,140,248,0.28)',
+    accent: '#7C73FF',
+    glowA: '#6C63FF',
+    glowB: '#22D3EE',
     name: 'Cosmos',
   },
   aurora: {
-    bg: '#030e09',
-    surface: '#071a11',
-    border: 'rgba(67,217,173,0.15)',
+    bg: '#03100f',
+    surface: '#08262a',
+    border: 'rgba(67,217,173,0.28)',
     accent: '#43D9AD',
+    glowA: '#43D9AD',
+    glowB: '#4FC3F7',
     name: 'Aurora',
   },
   sunset: {
-    bg: '#0c0602',
-    surface: '#180e05',
-    border: 'rgba(255,140,50,0.15)',
-    accent: '#FF8C32',
+    bg: '#12061c',
+    surface: '#25103a',
+    border: 'rgba(255,140,50,0.30)',
+    accent: '#FF9A3C',
+    glowA: '#FF8C32',
+    glowB: '#F472B6',
     name: 'Sunset',
+  },
+  neon: {
+    bg: '#04010f',
+    surface: '#12062e',
+    border: 'rgba(34,211,238,0.35)',
+    accent: '#22D3EE',
+    glowA: '#22D3EE',
+    glowB: '#F472B6',
+    name: 'Néon',
   },
 };
 
@@ -40,8 +58,8 @@ export const PALETTE = {
   cyan: '#22D3EE',
   gray: '#64748B',
   white: '#e8e8f8',
-  textMuted: '#666677',
-  textFaint: '#444455',
+  textMuted: '#9a9bb8',
+  textFaint: '#7a7b98',
 };
 
 export const KIRA_STATE_COLORS = {

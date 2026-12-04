@@ -65,6 +65,9 @@ import {
   demanderPermissionNotifications,
   reprogrammerQuotidienne,
   verifierPermissionNotifications,
+  NOTIFS_KIRA, // LOT 97 — config déplacée dans utils/notifications.js
+  normaliserHeure,
+  resynchroniserNotificationsKira,
 } from '../utils/notifications';
 import { exporterDonneesJSON, getDateDerniereSauvegardeAuto, importerDonneesJSON } from '../utils/dataBackup'; // LOT 58 / LOT 74 / LOT 87
 import { getData, resetAllData, setData } from '../utils/storage';
@@ -414,14 +417,7 @@ export default function ParametresScreen({ navigation }) {
     );
   };
 
-  // ── Configuration des notifications Kira : clé, titre, corps, heure par défaut ──
-  const NOTIFS_KIRA = [
-    { key: 'nResume', label: 'Résumé matinal de Kira', titre: '🌟 Bonjour !', corps: 'Ton résumé du jour est prêt — découvre ton planning, la météo et tes objectifs.', heureDefaut: '07:00' },
-    { key: 'nGuitare', label: 'Rappel guitare & chant', titre: '🎸 C\'est l\'heure de jouer !', corps: 'Ta session guitare & chant t\'attend. Quelques minutes suffisent pour progresser.', heureDefaut: '17:00' },
-    { key: 'nEau', label: 'Rappel hydratation', titre: '💧 Pense à boire !', corps: 'Un petit rappel de Kira pour rester bien hydraté(e).', heureDefaut: '15:00' },
-    { key: 'nMed', label: 'Rappel méditation', titre: '🧘 Moment pour toi', corps: 'Quelques minutes de méditation pour relâcher la pression.', heureDefaut: '20:00' },
-    { key: 'nCoach', label: 'Check-in bien-être (soir)', titre: '🌙 Comment s\'est passée ta journée ?', corps: 'Kira est là pour faire le point avec toi avant la nuit.', heureDefaut: '21:30' },
-  ];
+  // LOT 97 — NOTIFS_KIRA est maintenant importé depuis utils/notifications.js
 
   const demanderPermissionNotifSiBesoin = async () => {
     if (permissionNotifOk) return true;
@@ -446,15 +442,33 @@ export default function ParametresScreen({ navigation }) {
     await reprogrammerQuotidienne(notifConfig.key, notifConfig.titre, notifConfig.corps, h, m);
   };
 
-  const changerHeureNotifKira = async (notifConfig, nouvelleHeure) => {
-    await updatePref(`${notifConfig.key}_heure`, nouvelleHeure);
-    if (prefs[notifConfig.key] === false) return; // notification désactivée, pas besoin de reprogrammer
+  // LOT 97 — l'heure n'est plus reprogrammée à chaque touche tapée (cause des
+  // notifications en double/orphelines, ex. à 4h du matin). Pendant la saisie on
+  // ne change que l'affichage ; la validation se fait à la fin de la saisie.
+  const saisirHeureNotifKira = (notifConfig, texte) => {
+    setPrefs(p => ({ ...p, [`${notifConfig.key}_heure`]: texte }));
+  };
+
+  const validerHeureNotifKira = async (notifConfig, texteSaisi) => {
+    const heure = normaliserHeure(texteSaisi);
+    if (!heure) {
+      Alert.alert('Heure invalide', 'Écris l\'heure sous la forme 21:30 (entre 00:00 et 23:59).');
+      const sauvegardees = (await getData('prefs')) || {};
+      setPrefs(sauvegardees);
+      return;
+    }
+    await updatePref(`${notifConfig.key}_heure`, heure);
+    if (prefs[notifConfig.key] !== true) return; // désactivée : rien à programmer
     const ok = await verifierPermissionNotifications();
     if (!ok) return;
-    const [h, m] = nouvelleHeure.split(':').map(Number);
-    if (!isNaN(h) && !isNaN(m)) {
-      await reprogrammerQuotidienne(notifConfig.key, notifConfig.titre, notifConfig.corps, h, m);
-    }
+    const [h, m] = heure.split(':').map(Number);
+    await reprogrammerQuotidienne(notifConfig.key, notifConfig.titre, notifConfig.corps, h, m);
+  };
+
+  const nettoyerNotifications = async () => {
+    const prefsActuelles = (await getData('prefs')) || {};
+    const total = await resynchroniserNotificationsKira(prefsActuelles);
+    Alert.alert('🧹 Notifications nettoyées', `Toutes les anciennes notifications ont été supprimées. ${total} notification(s) programmée(s) au total (rappels activés + alarmes du Réveil).`);
   };
 
   const PROFIL_FIELDS = [
@@ -538,7 +552,7 @@ export default function ParametresScreen({ navigation }) {
             ))}
           </View>
           <SectionLabel style={{ marginTop: 18 }}>Options visuelles</SectionLabel>
-          {[['Animations météo (pluie, givre...)', 'weatherFx'], ['Anneaux de stats rapides', 'quickStats'], ['Dicton du jour', 'dicton']].map(([label, key]) => (
+          {[['Animations météo (pluie, givre...)', 'weatherFx'], ['Fond aurore animé (accueil)', 'fondAnime'], ['Effet verre & lueurs colorées', 'effetsVerre'], ['Apparition animée des cartes', 'apparitionAnimee'], ['Anneaux de stats rapides', 'quickStats'], ['Dicton du jour', 'dicton']].map(([label, key]) => (
             <View key={key} style={styles.toggleRow}>
               <Text style={styles.toggleLabel}>{label}</Text>
               <Toggle value={prefs[key] !== false} onChange={v => updatePref(key, v)} color={accent} />
@@ -1468,7 +1482,10 @@ export default function ParametresScreen({ navigation }) {
                       placeholder="07:00"
                       placeholderTextColor="#555566"
                       value={heureActuelle}
-                      onChangeText={t => changerHeureNotifKira(notif, t)}
+                      onChangeText={t => saisirHeureNotifKira(notif, t)}
+                      onEndEditing={e => validerHeureNotifKira(notif, e.nativeEvent.text)}
+                      keyboardType="numbers-and-punctuation"
+                      maxLength={5}
                     />
                     <Text style={styles.activeRealTag}>🔔 Programmée</Text>
                   </View>
@@ -1476,6 +1493,13 @@ export default function ParametresScreen({ navigation }) {
               </View>
             );
           })}
+
+          <TouchableOpacity style={[styles.saveBtn, { backgroundColor: accent, marginTop: 6, marginBottom: 14 }]} onPress={nettoyerNotifications}>
+            <Text style={styles.saveBtnText}>🧹 Nettoyer et resynchroniser les rappels</Text>
+          </TouchableOpacity>
+          <Text style={styles.infoSmall}>
+            À utiliser si Kira t'envoie un rappel à une heure inattendue ou alors qu'il est désactivé : tout est supprimé puis reprogrammé proprement.
+          </Text>
 
           {[['Alertes météo', 'nMeteo'], ['Expiration ticket parking', 'nParking'], ['Liste de courses vide', 'nCourses']].map(([label, key]) => (
             <View key={key} style={styles.toggleRow}>

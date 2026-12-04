@@ -10,7 +10,8 @@ import { Animated, StyleSheet, Text, TouchableOpacity, View } from 'react-native
 import Svg, { Circle, Text as SvgText } from 'react-native-svg';
 import { getActiveKiraIcon } from '../utils/apiKeys';
 import { getData } from '../utils/storage';
-import { PALETTE } from '../utils/theme';
+import { KIRA_STATE_COLORS, PALETTE } from '../utils/theme';
+import { GlassCard } from './GlassCard'; // LOT 98
 import KiraIcon from './KiraIcon';
 import PremiumIcon from './PremiumIcon';
 
@@ -127,15 +128,17 @@ export function Toggle({ value, onChange, color = PALETTE.purple }) {
 // IMPORTANT : largeur fixée en % (et non flex:1) pour fonctionner
 // correctement à l'intérieur d'un conteneur flexWrap.
 export function ModuleCard({ icon, label, desc, color, onPress, onLongPress, epingle, theme }) {
+  // LOT 98 — carte « verre » avec lueur à la couleur du module (désactivable
+  // dans Paramètres → Apparence : retour à la carte plate d'avant).
   return (
-    <TouchableOpacity
-      activeOpacity={0.85}
+    <GlassCard
+      color={color}
+      base={theme?.surface || '#0e0e22'}
+      enabled={theme?.effetsVerre !== false}
       onPress={onPress}
       onLongPress={onLongPress}
-      style={[
-        styles.moduleCard,
-        { backgroundColor: theme.surface, borderColor: color + '22' },
-      ]}
+      outerStyle={styles.moduleCard}
+      contentStyle={{ minHeight: 92 }}
     >
       {epingle && <Text style={styles.moduleEpingleBadge}>⭐</Text>}
       <View style={styles.moduleIconSlot}>
@@ -143,7 +146,7 @@ export function ModuleCard({ icon, label, desc, color, onPress, onLongPress, epi
       </View>
       <Text style={styles.moduleLabel}>{label}</Text>
       {desc ? <Text style={styles.moduleDesc}>{desc}</Text> : null}
-    </TouchableOpacity>
+    </GlassCard>
   );
 }
 
@@ -154,14 +157,47 @@ export function ModuleCard({ icon, label, desc, color, onPress, onLongPress, epi
 export function KiraFAB({ onPress, color = PALETTE.purple, kiraState }) {
   const [iconId, setIconId] = useState('etoile');
   const [modeEco, setModeEco] = useState(false);
+  const pulse = useRef(new Animated.Value(0)).current;
 
   useEffect(() => {
     getActiveKiraIcon().then(setIconId);
     getData('prefs').then(p => setModeEco(!!p?.modeEco));
   }, []);
 
+  // LOT 98 — halo qui « respire » à la couleur de l'humeur de Kira
+  // (Rush / Flow / Récupération). Coupé en mode éco.
+  useEffect(() => {
+    if (modeEco) return undefined;
+    const boucle = Animated.loop(
+      Animated.sequence([
+        Animated.timing(pulse, { toValue: 1, duration: 1800, useNativeDriver: true }),
+        Animated.timing(pulse, { toValue: 0, duration: 1800, useNativeDriver: true }),
+      ])
+    );
+    boucle.start();
+    return () => boucle.stop();
+  }, [modeEco]);
+
+  const couleurHumeur = KIRA_STATE_COLORS[kiraState] || color;
+
   return (
-    <View style={styles.fabWrap}>
+    <View style={styles.fabWrap} pointerEvents="box-none">
+      {!modeEco && (
+        <Animated.View
+          pointerEvents="none"
+          style={{
+            position: 'absolute',
+            top: -10,
+            left: -10,
+            width: 82,
+            height: 82,
+            borderRadius: 41,
+            backgroundColor: couleurHumeur,
+            opacity: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.10, 0.34] }),
+            transform: [{ scale: pulse.interpolate({ inputRange: [0, 1], outputRange: [0.9, 1.15] }) }],
+          }}
+        />
+      )}
       <TouchableOpacity activeOpacity={0.85} onPress={onPress} style={styles.fabTouch}>
         <KiraIcon size={62} color={color} iconId={iconId} emojiSize={28} kiraState={kiraState} modeEco={modeEco} />
       </TouchableOpacity>
@@ -206,7 +242,7 @@ const styles = StyleSheet.create({
   sectionLabel: {
     fontSize: 10,
     fontWeight: '700',
-    color: '#555',
+    color: '#9a9bb8',
     textTransform: 'uppercase',
     letterSpacing: 1.3,
     marginBottom: 10,
@@ -242,10 +278,6 @@ const styles = StyleSheet.create({
   },
   moduleCard: {
     width: '47%', // 2 colonnes avec un petit espace (gap:10 du parent)
-    borderRadius: 16,
-    padding: 14,
-    borderWidth: 1,
-    minHeight: 92,
   },
   moduleEpingleBadge: {
     position: 'absolute',
@@ -264,7 +296,7 @@ const styles = StyleSheet.create({
   },
   moduleDesc: {
     fontSize: 10,
-    color: '#555566',
+    color: '#9a9bb8',
     marginTop: 2,
   },
   fabWrap: {

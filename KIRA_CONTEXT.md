@@ -1810,3 +1810,15 @@ nouvelle discussion. Lots 77 (Health Connect + cercles santé personnalisables) 
 de recettes) sont terminés et livrés. Seule la sphère 3D reste ouverte (voir "Sujets ouverts"
 ci-dessus), mise de côté pour l'instant faute de logs disponibles. Demander à David s'il a du
 nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
+
+## LOT 98 — Design vivant (03/12/2026)
+- Demande : design jugé « fade » → les 3 pistes (profondeur/verre, couleur/fond météo, vie/animations).
+- theme.js : thèmes cosmos/aurora/sunset ravivés + nouveau thème « neon » ; champs glowA/glowB ; PALETTE.textMuted/textFaint éclaircis.
+- useTheme.js : expose fondAnime, effetsVerre, apparitionAnimee, modeEco (prefs, tous true par défaut ; modeEco coupe les animations).
+- components/GlassCard.js (GlassCard + FadeIn) : dégradé SVG, reflet, bord/lueur colorés, press-scale ; `outerStyle` pour les grilles ; `enabled=false` = carte plate d'avant.
+- components/AuroraBackground.js : 3 lueurs radiales animées ; `couleursFond(theme, meteoIcon, heure)` (orage, pluie, neige, brouillard, soleil, nuit).
+- Shared.js : ModuleCard = GlassCard (couleur du module) ; KiraFAB = halo pulsé couleur d'humeur (KIRA_STATE_COLORS).
+- HomeScreen : fond aurore, en-tête translucide arrondi, horloge lumineuse, recherche/suggestions/dicton/agenda en GlassCard, textes plus contrastés.
+- Paramètres → Apparence : 3 nouveaux interrupteurs. JS pur, pas de rebuild.
+- Non testé sur appareil au moment de la livraison : à valider visuellement (perf du fond animé sur le téléphone de David).
+- Idées suivantes : appliquer GlassCard/Aurora aux écrans de modules (Cuisine, Santé, Domotique...), thème clair, animations d'ouverture d'écran.

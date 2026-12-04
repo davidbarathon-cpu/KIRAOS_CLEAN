@@ -21,6 +21,8 @@ import {
 } from 'react-native';
 
 import { Chip, KiraFAB, ModuleCard, ProgressRing, SectionLabel } from '../components/Shared';
+import { AuroraBackground, couleursFond } from '../components/AuroraBackground'; // LOT 98
+import { FadeIn, GlassCard } from '../components/GlassCard'; // LOT 98
 import { separerModulesSuggeres } from '../utils/modulesDynamiques'; // LOT 75
 import { analyzeContext, generatePredictions } from '../utils/kiraBrain';
 import { getRappelsHabitudes } from '../utils/kiraRappelsHabitudes'; // LOT 87
@@ -224,16 +226,22 @@ export default function HomeScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      {/* LOT 98 — fond aurore animé : couleurs selon thème, météo et heure */}
+      <AuroraBackground
+        colors={couleursFond(theme, meteo.icon, new Date().getHours())}
+        animated={theme.fondAnime}
+        intensity={theme.effetsVerre === false ? 0.35 : 1}
+      />
       <ScrollView
         contentContainerStyle={{ paddingBottom: 110 }}
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={async () => { setRefreshing(true); await loadData(); setRefreshing(false); }} tintColor={theme.accent} />}
       >
         {/* HEADER */}
-        <View style={[styles.header, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+        <View style={[styles.header, { backgroundColor: theme.surface + 'CC', borderColor: theme.accent + '44' }]}>
           <View style={styles.headerRow}>
             <View>
               <Text style={[styles.kiraLabel, { color: kColor }]}>KIRA OS · {kLabel}</Text>
-              <Text style={styles.clock}>{heure}</Text>
+              <Text style={[styles.clock, { textShadowColor: theme.accent, textShadowRadius: 18, textShadowOffset: { width: 0, height: 0 } }]}>{heure}</Text>
               <Text style={styles.dateStr}>{dateStr}</Text>
             </View>
             <View style={{ flexDirection: 'row', gap: 8 }}>
@@ -283,7 +291,7 @@ export default function HomeScreen({ navigation }) {
         <View style={styles.content}>
           {/* LOT 85 — Recherche de module, pratique vu le nombre de modules
               disponibles (retrouver "Potager" ou "Traduction" sans scroller). */}
-          <View style={[styles.rechercheBox, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <GlassCard color={theme.accent} base={theme.surface} enabled={theme.effetsVerre !== false} glow={false} radius={14} style={{ marginTop: 4 }} contentStyle={styles.rechercheContent}>
             <Text style={{ fontSize: 15 }}>🔍</Text>
             <TextInput
               style={styles.rechercheInput}
@@ -296,10 +304,10 @@ export default function HomeScreen({ navigation }) {
             />
             {recherche.length > 0 && (
               <TouchableOpacity onPress={() => setRecherche('')} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Text style={{ color: '#888', fontSize: 13 }}>✕</Text>
+                <Text style={{ color: '#aaa', fontSize: 13 }}>✕</Text>
               </TouchableOpacity>
             )}
-          </View>
+          </GlassCard>
 
           {messageEpingle && <Text style={[styles.messageEpingle, { color: theme.accent }]}>{messageEpingle}</Text>}
 
@@ -332,7 +340,7 @@ export default function HomeScreen({ navigation }) {
             <View style={{ marginTop: 14 }}>
               <SectionLabel>🌟 Kira suggère</SectionLabel>
               {predictions.slice(0, 2).map(p => (
-                <View key={p.id} style={[styles.predCard, { backgroundColor: p.color + '0f', borderColor: p.color + '2a' }]}>
+                <GlassCard key={p.id} color={p.color} base={theme.surface} enabled={theme.effetsVerre !== false} style={{ marginBottom: 10 }} contentStyle={styles.predContent}>
                   <Text style={{ fontSize: 20, marginRight: 10 }}>{p.icon}</Text>
                   <View style={{ flex: 1 }}>
                     <Text style={styles.predText}>{p.msg}</Text>
@@ -346,19 +354,22 @@ export default function HomeScreen({ navigation }) {
                       <Text style={styles.predBtnText}>{p.action}</Text>
                     </TouchableOpacity>
                   </View>
-                </View>
+                </GlassCard>
               ))}
             </View>
           )}
 
           {/* Dicton */}
-          <View style={[styles.dictonCard, { backgroundColor: theme.accent + '0d', borderColor: theme.accent + '22', borderLeftColor: theme.accent }]}>
-            <Text style={styles.dictonText}>"{dicton.t}"</Text>
-            <Text style={styles.dictonAuthor}>— {dicton.a}</Text>
-          </View>
+          <FadeIn delay={120} enabled={theme.apparitionAnimee}>
+            <GlassCard color={PALETTE.orange} base={theme.surface} enabled={theme.effetsVerre !== false} style={{ marginTop: 14 }}>
+              <Text style={styles.dictonText}>"{dicton.t}"</Text>
+              <Text style={styles.dictonAuthor}>— {dicton.a}</Text>
+            </GlassCard>
+          </FadeIn>
 
           {/* Agenda preview */}
-          <View style={[styles.agendaCard, { backgroundColor: theme.surface, borderColor: theme.border }]}>
+          <FadeIn delay={240} enabled={theme.apparitionAnimee}>
+          <GlassCard color={theme.accent} base={theme.surface} enabled={theme.effetsVerre !== false} style={{ marginTop: 14 }}>
             <View style={styles.agendaHeader}>
               <Text style={styles.agendaTitle}>📅 Aujourd'hui — {agenda.length} événement{agenda.length > 1 ? 's' : ''}</Text>
               <TouchableOpacity onPress={() => navigation.navigate('Agenda')}>
@@ -374,11 +385,12 @@ export default function HomeScreen({ navigation }) {
               </View>
             ))}
             {agenda.length === 0 && (
-              <Text style={{ color: '#444', fontSize: 12, textAlign: 'center', paddingVertical: 10 }}>
+              <Text style={{ color: '#9a9bb8', fontSize: 12, textAlign: 'center', paddingVertical: 10 }}>
                 Aucun événement aujourd'hui.
               </Text>
             )}
-          </View>
+          </GlassCard>
+          </FadeIn>
 
           {/* LOT 85 — Modules épinglés par David (appui long sur une carte) */}
           {modulesEpinglesAffiches.length > 0 && (
@@ -448,44 +460,46 @@ export default function HomeScreen({ navigation }) {
 
 const styles = StyleSheet.create({
   root: { flex: 1 },
-  header: { paddingTop: 50, paddingHorizontal: 16, paddingBottom: 14, borderBottomWidth: 1 },
+  header: { paddingTop: 50, paddingHorizontal: 16, paddingBottom: 14, borderBottomWidth: 1, borderBottomLeftRadius: 28, borderBottomRightRadius: 28 },
   headerRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'flex-start', marginBottom: 12 },
   kiraLabel: { fontSize: 9, letterSpacing: 2, textTransform: 'uppercase', fontWeight: '700', marginBottom: 4 },
   clock: { fontSize: 30, fontWeight: '800', color: '#fff', letterSpacing: -1 },
-  dateStr: { fontSize: 11, color: '#555566', marginTop: 3, textTransform: 'capitalize' },
+  dateStr: { fontSize: 12, color: '#a9aac6', marginTop: 3, textTransform: 'capitalize' },
   meteoBadge: { paddingHorizontal: 10, paddingVertical: 6, borderRadius: 12, borderWidth: 1, alignItems: 'center' },
   meteoTemp: { fontSize: 13, fontWeight: '800', marginTop: 1 },
   settingsBtn: { width: 38, height: 38, borderRadius: 19, backgroundColor: 'rgba(255,255,255,0.06)', alignItems: 'center', justifyContent: 'center' },
   badgeNouveaute: { position: 'absolute', top: 6, right: 7, width: 8, height: 8, borderRadius: 4, backgroundColor: PALETTE.pink },
   stateBar: { flexDirection: 'row', alignItems: 'center', paddingVertical: 8, paddingHorizontal: 12, borderRadius: 12, borderWidth: 1, marginBottom: 12 },
   statePulse: { width: 7, height: 7, borderRadius: 4, marginRight: 8 },
-  stateText: { fontSize: 11, color: '#888899', flex: 1 },
+  stateText: { fontSize: 12, color: '#c4c5dd', flex: 1 },
   briefingBtn: { width: 24, height: 24, borderRadius: 12, backgroundColor: 'rgba(255,255,255,0.1)', alignItems: 'center', justifyContent: 'center' },
   ringsRow: { flexDirection: 'row', justifyContent: 'space-around' },
   ringItem: { alignItems: 'center' },
-  ringLabel: { fontSize: 9, color: '#444455', marginTop: 3 },
+  ringLabel: { fontSize: 10, color: '#a9aac6', marginTop: 3 },
   content: { paddingHorizontal: 14 },
   predCard: { flexDirection: 'row', alignItems: 'flex-start', borderRadius: 14, padding: 12, marginBottom: 8, borderWidth: 1, borderLeftWidth: 3 },
-  predText: { fontSize: 12, color: '#d0d0e0', lineHeight: 18, marginBottom: 8 },
+  predText: { fontSize: 13, color: '#e6e6f5', lineHeight: 19, marginBottom: 8 },
+  predContent: { flexDirection: 'row', alignItems: 'flex-start' },
+  rechercheContent: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   predBtn: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99 },
   predBtnText: { fontSize: 10, fontWeight: '700', color: '#000' },
   dictonCard: { borderRadius: 14, padding: 14, marginTop: 14, borderWidth: 1, borderLeftWidth: 3 },
-  dictonText: { fontSize: 12, color: '#d0d0e0', fontStyle: 'italic', lineHeight: 18 },
-  dictonAuthor: { fontSize: 10, color: '#3a3a55', marginTop: 5 },
+  dictonText: { fontSize: 13, color: '#ececfa', fontStyle: 'italic', lineHeight: 18 },
+  dictonAuthor: { fontSize: 11, color: '#a9aac6', marginTop: 5 },
   agendaCard: { borderRadius: 14, padding: 14, marginTop: 14, borderWidth: 1 },
   agendaHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
-  agendaTitle: { fontSize: 12, fontWeight: '700', color: '#e8e8f8' },
+  agendaTitle: { fontSize: 13, fontWeight: '700', color: '#f2f2ff' },
   agendaRow: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  agendaHeure: { fontSize: 11, color: '#444455', minWidth: 42 },
-  agendaDot: { width: 3, height: 3, borderRadius: 2 },
+  agendaHeure: { fontSize: 12, color: '#a9aac6', minWidth: 42 },
+  agendaDot: { width: 6, height: 6, borderRadius: 3 },
   agendaEvent: { fontSize: 12, color: '#e0e0f0', flex: 1 },
   modulesGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 10 },
   creerModuleBtn: { padding: 12, borderRadius: 12, borderWidth: 1, borderStyle: 'dashed', borderColor: 'rgba(255,255,255,0.15)', alignItems: 'center', marginTop: 12 },
   creerModuleText: { fontWeight: '600', fontSize: 13 },
-  comingSoon: { fontSize: 11, color: '#333344', textAlign: 'center', marginTop: 16, lineHeight: 16 },
+  comingSoon: { fontSize: 11, color: '#6f7090', textAlign: 'center', marginTop: 16, lineHeight: 16 },
   rechercheBox: { flexDirection: 'row', alignItems: 'center', gap: 8, borderRadius: 12, borderWidth: 1, paddingHorizontal: 12, paddingVertical: 10, marginTop: 4 },
-  rechercheInput: { flex: 1, color: '#fff', fontSize: 13 },
+  rechercheInput: { flex: 1, color: '#fff', fontSize: 14 },
   messageEpingle: { fontSize: 12, fontWeight: '600', textAlign: 'center', marginTop: 10 },
   emptyRecherche: { color: '#666677', fontSize: 13, textAlign: 'center', marginTop: 30 },
-  astuceEpingle: { fontSize: 11, color: '#555566', textAlign: 'center', marginTop: 10 },
+  astuceEpingle: { fontSize: 11, color: '#8d8eab', textAlign: 'center', marginTop: 10 },
 });

@@ -37,7 +37,12 @@ jobs:
           cache: npm
 
       - name: Installer les dépendances
-        run: npm install --legacy-peer-deps --no-audit --no-fund
+        run: |
+          # La ligne "overrides" de package.json fait échouer npm sur GitHub
+          # (référence $@expo/browser-polyfill introuvable). On l'enlève ici
+          # seulement, dans la copie temporaire de GitHub — pas dans ton projet.
+          node -e "const f='package.json',p=JSON.parse(require('fs').readFileSync(f,'utf8'));delete p.overrides;require('fs').writeFileSync(f,JSON.stringify(p,null,2))"
+          npm install --legacy-peer-deps --no-audit --no-fund
 
       - name: Publier la mise à jour sur le canal preview
         run: |

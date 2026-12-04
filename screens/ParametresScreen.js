@@ -229,6 +229,7 @@ export default function ParametresScreen({ navigation }) {
     const updated = { ...prefs, [key]: value };
     setPrefs(updated);
     await setData('prefs', updated);
+    if (String(key).startsWith('widget')) refreshKiraWidget().catch(() => {}); // LOT 109
   };
 
   const toggleModule = async id => {
@@ -586,6 +587,38 @@ export default function ParametresScreen({ navigation }) {
               <Toggle value={prefs[key] !== false} onChange={v => updatePref(key, v)} color={accent} />
             </View>
           ))}
+
+          {/* LOT 109 — Réglages du widget de l'écran d'accueil */}
+          <SectionLabel style={{ marginTop: 22 }}>📱 Widget « Kira OS — Maxi »</SectionLabel>
+          <Text style={styles.infoSmall}>
+            Choisis ce que le widget affiche sur l'écran d'accueil de ton téléphone. Les
+            changements s'appliquent aussitôt.
+          </Text>
+          {[['Santé (pas, eau, sommeil)', 'widgetSante'], ['Prochain rendez-vous', 'widgetAgenda'], ['Humeur du jour', 'widgetHumeur'], ['Prochain objectif', 'widgetObjectif'], ['Dicton du jour', 'widgetDicton'], ['Bouton « Parler à Kira »', 'widgetMicro']].map(([label, key]) => (
+            <View key={key} style={styles.toggleRow}>
+              <Text style={styles.toggleLabel}>{label}</Text>
+              <Toggle value={prefs[key] !== false} onChange={v => updatePref(key, v)} color={accent} />
+            </View>
+          ))}
+          <SectionLabel style={{ marginTop: 14 }}>Couleur du widget</SectionLabel>
+          <View style={styles.colorRow}>
+            <TouchableOpacity
+              onPress={() => updatePref('widgetCouleur', 'auto')}
+              style={[styles.colorDot, { backgroundColor: 'rgba(255,255,255,0.12)', alignItems: 'center', justifyContent: 'center', borderWidth: (prefs.widgetCouleur || 'auto') === 'auto' ? 3 : 0 }]}
+            >
+              <Text style={{ fontSize: 14 }}>🎭</Text>
+            </TouchableOpacity>
+            {COULEURS_ACCENT.map(c => (
+              <TouchableOpacity key={'w' + c} onPress={() => updatePref('widgetCouleur', c)} style={[styles.colorDot, { backgroundColor: c, borderWidth: prefs.widgetCouleur === c ? 3 : 0 }]} />
+            ))}
+          </View>
+          <Text style={styles.infoSmall}>🎭 = la couleur suit l'humeur de Kira (rose Rush, violet Flow, vert Récup).</Text>
+          <TouchableOpacity
+            style={[styles.dangerBtn, { marginTop: 10, borderColor: accent + '55' }]}
+            onPress={async () => { await refreshKiraWidget(); Alert.alert('Widget', 'Le widget a été redessiné.'); }}
+          >
+            <Text style={{ color: accent, fontWeight: '700', fontSize: 13, textAlign: 'center' }}>🔄 Redessiner le widget maintenant</Text>
+          </TouchableOpacity>
 
           <VerreView style={[styles.notifCard, { borderColor: prefs.modeEco ? PALETTE.green + '35' : 'rgba(255,255,255,0.06)', marginTop: 14 }]}>
             <View style={styles.notifCardHeader}>

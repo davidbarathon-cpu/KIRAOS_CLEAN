@@ -30,11 +30,12 @@ import { getDictonDuJour } from './dictons';
  * lui-même quand Android le redessine en arrière-plan (widgetTaskHandler).
  */
 export async function getKiraWidgetSnapshot() {
-  const [profil, sante, agenda, meteoCache] = await Promise.all([
+  const [profil, sante, agenda, meteoCache, prefsApp] = await Promise.all([
     getData('profil'),
     getData('sante'),
     getData('agenda'),
     getData('widget_meteo'),
+    getData('prefs'), // LOT 109 — réglages du widget
   ]);
 
   const now = new Date();
@@ -69,7 +70,21 @@ export async function getKiraWidgetSnapshot() {
   const premierObjectifEnCours = objectifsListe.find(o => o.progres < 100);
   const prochainObjectif = premierObjectifEnCours ? { titre: premierObjectifEnCours.titre, progres: premierObjectifEnCours.progres } : null;
 
+  // LOT 109 — réglages du widget (Paramètres → Apparence → Widget) : tout est
+  // affiché par défaut ; couleur 'auto' = couleur d'humeur de Kira.
+  const pr = prefsApp || {};
+  const reglages = {
+    sante: pr.widgetSante !== false,
+    agenda: pr.widgetAgenda !== false,
+    humeur: pr.widgetHumeur !== false,
+    objectif: pr.widgetObjectif !== false,
+    dicton: pr.widgetDicton !== false,
+    micro: pr.widgetMicro !== false,
+    couleur: /^#[0-9a-fA-F]{6}$/.test(pr.widgetCouleur || '') ? pr.widgetCouleur : 'auto',
+  };
+
   return {
+    reglages,
     prenom: (p.prenom || p.nom || '').toString().slice(0, 20), // LOT 108
     heure,
     date,

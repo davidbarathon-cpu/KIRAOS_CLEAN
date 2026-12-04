@@ -1890,3 +1890,9 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - utils/widgetUpdater.js : snapshot enrichi de `prenom` (profil.prenom || nom). widget/KiraMaxiWidget.js : salutation calculée depuis d.heure.
 - Lot 107 validé visuellement par David (capture) : rendu OK.
 - Piste si besoin d'une vraie heure : widget horloge natif (build) ou rafraîchissement périodique en arrière-plan (batterie).
+
+## LOT 109 — 🟢 En ligne — Widget paramétrable (04/12/2026)
+- Paramètres → Apparence → « 📱 Widget Kira OS — Maxi » : interrupteurs Santé / Rendez-vous / Humeur / Objectif / Dicton / Bouton micro (prefs.widgetSante, widgetAgenda, widgetHumeur, widgetObjectif, widgetDicton, widgetMicro ; tout actif par défaut), couleur du widget (🎭 auto = couleur d'humeur, ou une des 10 couleurs d'accent → prefs.widgetCouleur) et bouton « Redessiner le widget maintenant ».
+- updatePref : toute clé commençant par « widget » déclenche refreshKiraWidget() → le widget se met à jour aussitôt.
+- utils/widgetUpdater.js : snapshot enrichi de `reglages` (lu dans prefs) ; widget/KiraMaxiWidget.js masque les blocs désactivés et applique la couleur (bordure, pastille, halo, liseré du dicton).
+- Non testé sur appareil. Idées : choix de la taille/densité (compact), thèmes du widget (fond), second widget plus petit (nécessite un build : nouveau widget dans app.json).

@@ -76,7 +76,8 @@ function Tuile({ value, max, color, icone, texte }) {
  */
 export function KiraMaxiWidget({ data }) {
   const d = data || {};
-  const kColor = KIRA_STATE_COLORS[d.kiraState] || KIRA_STATE_COLORS.flow;
+  const r = d.reglages || {};
+  const kColor = r.couleur && r.couleur !== 'auto' ? r.couleur : (KIRA_STATE_COLORS[d.kiraState] || KIRA_STATE_COLORS.flow);
   const kLabel = KIRA_STATE_LABELS[d.kiraState] || KIRA_STATE_LABELS.flow;
   const s = d.sante || {};
   const meteo = d.meteo || {};
@@ -155,13 +156,16 @@ export function KiraMaxiWidget({ data }) {
         </FlexWidget>
 
         {/* ── Santé : trois tuiles en verre ── */}
+        {r.sante !== false && (
         <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', marginTop: 16, flexGap: 8 }}>
           <Tuile value={s.pas} max={s.oP} color="#4FC3F7" icone="👟" texte={`${s.pas || 0}`} />
           <Tuile value={s.eau} max={s.oEau} color="#43D9AD" icone="💧" texte={`${s.eau || 0} L`} />
           <Tuile value={s.som} max={s.oSom} color="#A78BFA" icone="😴" texte={`${s.som || 0} h`} />
         </FlexWidget>
+        )}
 
         {/* ── Prochain évènement ── */}
+        {r.agenda !== false && (
         <FlexWidget
           clickAction="OPEN_URI"
           clickActionData={{ uri: 'kiraosclean://agenda' }}
@@ -191,11 +195,12 @@ export function KiraMaxiWidget({ data }) {
             maxLines={2}
           />
         </FlexWidget>
+        )}
 
         {/* ── Humeur du jour + prochain objectif (si renseignés) ── */}
-        {(d.humeurDuJour || d.prochainObjectif) && (
+        {((d.humeurDuJour && r.humeur !== false) || (d.prochainObjectif && r.objectif !== false)) && (
           <FlexWidget style={{ flexDirection: 'row', width: 'match_parent', marginTop: 10, flexGap: 8 }}>
-            {d.humeurDuJour && (
+            {d.humeurDuJour && r.humeur !== false && (
               <FlexWidget
                 style={{ flexDirection: 'row', alignItems: 'center', flex: 1, borderRadius: 16, padding: 10, ...verre('#FF6584', '40', '0d', '77') }}
               >
@@ -203,7 +208,7 @@ export function KiraMaxiWidget({ data }) {
                 <TextWidget text={d.humeurDuJour.label} style={{ fontSize: 11, color: C.white }} />
               </FlexWidget>
             )}
-            {d.prochainObjectif && (
+            {d.prochainObjectif && r.objectif !== false && (
               <FlexWidget
                 clickAction="OPEN_URI"
                 clickActionData={{ uri: 'kiraosclean://objectifs' }}
@@ -217,7 +222,7 @@ export function KiraMaxiWidget({ data }) {
         )}
 
         {/* ── Dicton du jour ── */}
-        {d.dicton?.t ? (
+        {d.dicton?.t && r.dicton !== false ? (
           <FlexWidget
             style={{
               width: 'match_parent',
@@ -235,6 +240,7 @@ export function KiraMaxiWidget({ data }) {
       </FlexWidget>
 
       {/* ── Bouton micro ── */}
+      {r.micro !== false && (
       <FlexWidget
         clickAction="OPEN_URI"
         clickActionData={{ uri: 'kiraosclean://ecoute' }}
@@ -256,6 +262,7 @@ export function KiraMaxiWidget({ data }) {
           style={{ fontSize: 14, color: '#ffffff', fontWeight: 'bold', textShadowColor: '#000000', textShadowRadius: 4, textShadowOffset: { width: 0, height: 1 } }}
         />
       </FlexWidget>
+      )}
     </FlexWidget>
   );
 }

@@ -21,6 +21,7 @@ import * as ImagePicker from 'expo-image-picker';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 import { getData, setData } from '../utils/storage';
 import { getAllApiKeys, getActiveAiProvider, AI_PROVIDERS } from '../utils/apiKeys';
 import { analyserPlante } from '../utils/plantAnalyzer';
@@ -270,7 +271,7 @@ export default function PotagerScreen({ navigation }) {
           </TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-          <View style={[styles.resumeBox, { borderColor: p.c + '33' }]}>
+          <VerreView style={[styles.resumeBox, { borderColor: p.c + '33' }]}>
             <Text style={styles.resumeLabel}>Besoin en eau actuel</Text>
             <Chip label={p.eau} color={p.c} />
             <Text style={[styles.resumeProchain, { color: p.c }]}>Prochain arrosage : {p.prochain}</Text>
@@ -297,7 +298,7 @@ export default function PotagerScreen({ navigation }) {
                 <Text style={{ color: theme.accent, fontSize: 11 }}>✏️</Text>
               </TouchableOpacity>
             )}
-          </View>
+          </VerreView>
 
           {/* ── Journal rapide (lot 53) : quelques gestes du quotidien sans passer par une photo ── */}
           <View style={styles.journalRow}>
@@ -313,7 +314,7 @@ export default function PotagerScreen({ navigation }) {
           </View>
 
           {ajoutNoteVisible && (
-            <View style={styles.noteRapideBox}>
+            <VerreView style={styles.noteRapideBox}>
               <TextInput
                 style={styles.nomInput}
                 value={noteRapideTexte}
@@ -328,7 +329,7 @@ export default function PotagerScreen({ navigation }) {
               >
                 <Text style={styles.saveBtnText}>Ajouter au journal</Text>
               </TouchableOpacity>
-            </View>
+            </VerreView>
           )}
 
           <TouchableOpacity style={[styles.analyserBtn, { borderColor: PALETTE.green + '40' }]} onPress={() => ouvrirChoixPhoto(p.id)}>
@@ -351,7 +352,7 @@ export default function PotagerScreen({ navigation }) {
                 );
               }
               return (
-              <View key={i} style={[styles.histCard, { borderColor: (COULEUR_ETAT[entree.etatSante] || PALETTE.green) + '30' }]}>
+              <VerreView key={i} style={[styles.histCard, { borderColor: (COULEUR_ETAT[entree.etatSante] || PALETTE.green) + '30' }]}>
                 <View style={styles.histHeader}>
                   <Text style={styles.histDate}>{entree.date}</Text>
                   {entree.etatSante && (
@@ -364,12 +365,12 @@ export default function PotagerScreen({ navigation }) {
                 </View>
                 {entree.observations && <Text style={styles.histObs}>{entree.observations}</Text>}
                 {entree.conseilPrincipal && (
-                  <View style={styles.histConseilBox}>
+                  <VerreView style={styles.histConseilBox}>
                     <Text style={styles.histConseilLabel}>🌟 Conseil</Text>
                     <Text style={styles.histConseilText}>{entree.conseilPrincipal}</Text>
-                  </View>
+                  </VerreView>
                 )}
-              </View>
+              </VerreView>
               );
             })
           )}
@@ -387,13 +388,13 @@ export default function PotagerScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-        <View style={[styles.coachBox, { borderColor: theme.accent + '30', backgroundColor: theme.accent + '10' }]}>
+        <VerreView style={[styles.coachBox, { borderColor: theme.accent + '30', backgroundColor: theme.accent + '10' }]}>
           <Text style={[styles.coachLabel, { color: PALETTE.green }]}>🌟 Kira — Météo & Potager</Text>
           <Text style={styles.coachText}>
             Il fait {meteo.temp}°C aujourd'hui, humidité {meteo.humidite}%. Conseil : arrose tes
             plantes gourmandes en eau ce soir après 19h pour éviter l'évaporation.
           </Text>
-        </View>
+        </VerreView>
 
         {!photoUri ? (
           <TouchableOpacity style={[styles.photoBox, { borderColor: PALETTE.green + '40' }]} onPress={() => ouvrirChoixPhoto(null)} activeOpacity={0.85}>
@@ -458,10 +459,10 @@ export default function PotagerScreen({ navigation }) {
                 <Text style={styles.observationsLabel}>Observations</Text>
                 <Text style={styles.observationsText}>{resultat.observations}</Text>
 
-                <View style={[styles.conseilBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
+                <VerreView style={[styles.conseilBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
                   <Text style={[styles.conseilLabel, { color: PALETTE.violet }]}>🌟 Conseil principal</Text>
                   <Text style={styles.conseilText}>{resultat.conseil_principal}</Text>
-                </View>
+                </VerreView>
 
                 {resultat.conseils_secondaires?.length > 0 && (
                   <View style={styles.secondairesBox}>
@@ -491,7 +492,7 @@ export default function PotagerScreen({ navigation }) {
         </View>
 
         {showAjoutManuel && (
-          <View style={[styles.ajoutManuelBox, { borderColor: theme.accent + '30' }]}>
+          <VerreView style={[styles.ajoutManuelBox, { borderColor: theme.accent + '30' }]}>
             <TextInput
               style={styles.nomInput}
               value={nomManuel}
@@ -503,7 +504,7 @@ export default function PotagerScreen({ navigation }) {
             <TouchableOpacity style={[styles.saveBtn, { backgroundColor: theme.accent, marginTop: 8 }]} onPress={ajouterManuellement}>
               <Text style={styles.saveBtnText}>Ajouter</Text>
             </TouchableOpacity>
-          </View>
+          </VerreView>
         )}
 
         {plantes.map(p => (

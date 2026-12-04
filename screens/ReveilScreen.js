@@ -35,6 +35,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 const JOURS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
 
@@ -268,7 +269,7 @@ export default function ReveilScreen({ navigation }) {
           </View>
         )}
 
-        <View style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
+        <VerreView style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
           <Text style={[styles.coachLabel, { color: PALETTE.violet }]}>🌟 Kira</Text>
           <Text style={styles.coachText}>
             Pour 8h de sommeil avec un réveil à 7h, couche-toi avant 23h00. Une vraie
@@ -277,7 +278,7 @@ export default function ReveilScreen({ navigation }) {
             muette (ce n'est pas encore un réveil façon "Horloge" qui sonne en boucle et ignore
             le silencieux — si tu veux ce niveau-là, dis-le moi, c'est un chantier à part).
           </Text>
-        </View>
+        </VerreView>
       </ScrollView>
     </View>
   );

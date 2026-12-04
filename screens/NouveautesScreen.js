@@ -11,6 +11,7 @@ import { marquerNouveautesCommeVues, NOUVEAUTES } from '../utils/nouveautes';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 export default function NouveautesScreen({ navigation }) {
   const theme = useKiraTheme();
@@ -30,13 +31,13 @@ export default function NouveautesScreen({ navigation }) {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
         <Text style={styles.intro}>Ce qui a changé dans Kira OS récemment :</Text>
         {NOUVEAUTES.map((n, i) => (
-          <View key={n.lot} style={[styles.carte, { borderColor: theme.accent + '22' }, i === 0 && { borderColor: theme.accent + '50' }]}>
+          <VerreView key={n.lot} style={[styles.carte, { borderColor: theme.accent + '22' }, i === 0 && { borderColor: theme.accent + '50' }]}>
             <View style={styles.carteHeader}>
               <Text style={{ fontSize: 20 }}>{n.icon}</Text>
               <Text style={styles.carteTitre}>{n.titre}</Text>
             </View>
             <Text style={styles.carteDesc}>{n.description}</Text>
-          </View>
+          </VerreView>
         ))}
         <Text style={styles.finListe}>C'est tout pour l'instant — reviens bientôt 👋</Text>
       </ScrollView>

@@ -20,6 +20,7 @@ import { getDefiDuJour, marquerDefiReleve } from '../utils/defisCreatifs';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 // Données des séries d'exercices (guitare + chant)
 const SERIES_GUITARE = [
@@ -218,17 +219,17 @@ export default function GuitareScreen({ navigation }) {
           <Text style={styles.headerTitle} numberOfLines={1}>{e.n}</Text>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-          <View style={[styles.conseilBox, { borderLeftColor: s.c }]}>
+          <VerreView style={[styles.conseilBox, { borderLeftColor: s.c }]}>
             <Text style={styles.conseilLabel}>🌟 Kira conseille</Text>
             <Text style={styles.conseilText}>{e.conseil}</Text>
-          </View>
+          </VerreView>
 
           <View style={[styles.tabBox, { borderColor: s.c + '33' }]}>
             <Text style={styles.tabText}>{e.tab}</Text>
           </View>
 
           {e.bpm > 0 && (
-            <View style={styles.metroBox}>
+            <VerreView style={styles.metroBox}>
               <SectionLabel>Métronome</SectionLabel>
               <View style={styles.bpmRow}>
                 <Text style={[styles.bpmValue, { color: s.c }]}>{bpm}</Text>
@@ -259,7 +260,7 @@ export default function GuitareScreen({ navigation }) {
                   {metroOn ? '⏹ Arrêter le métronome' : '▶ Lancer le métronome'}
                 </Text>
               </TouchableOpacity>
-            </View>
+            </VerreView>
           )}
         </ScrollView>
       </View>
@@ -334,7 +335,7 @@ export default function GuitareScreen({ navigation }) {
 
       {vueOnglet === 'series' ? (
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 6, paddingBottom: 60 }}>
-          <View style={[styles.kiraPlanBox, { borderColor: PALETTE.orange + '40' }]}>
+          <VerreView style={[styles.kiraPlanBox, { borderColor: PALETTE.orange + '40' }]}>
             <Text style={[styles.kiraPlanLabel, { color: PALETTE.orange }]}>🌟 Plan Kira pour aujourd'hui :</Text>
             <Text style={styles.kiraPlanText}>
               1. Échauffement 5min{'\n'}
@@ -342,7 +343,7 @@ export default function GuitareScreen({ navigation }) {
               3. Accords enrichis — 10min{'\n'}
               4. Vocalises — 5min
             </Text>
-          </View>
+          </VerreView>
 
           {defi && (
             <View style={[styles.defiBox, { borderColor: PALETTE.magenta + '40', backgroundColor: PALETTE.magenta + '0d' }]}>
@@ -387,25 +388,25 @@ export default function GuitareScreen({ navigation }) {
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 6, paddingBottom: 60 }}>
           {statsGlobales && (
             <View style={styles.statsGrid}>
-              <View style={styles.statBox}><Text style={styles.statValue}>{statsGlobales.streak}</Text><Text style={styles.statLabel}>jours de suite 🔥</Text></View>
-              <View style={styles.statBox}><Text style={styles.statValue}>{statsGlobales.minutesSemaine}</Text><Text style={styles.statLabel}>min cette semaine</Text></View>
-              <View style={styles.statBox}><Text style={styles.statValue}>{statsGlobales.totalSessions}</Text><Text style={styles.statLabel}>sessions totales</Text></View>
+              <VerreView style={styles.statBox}><Text style={styles.statValue}>{statsGlobales.streak}</Text><Text style={styles.statLabel}>jours de suite 🔥</Text></VerreView>
+              <VerreView style={styles.statBox}><Text style={styles.statValue}>{statsGlobales.minutesSemaine}</Text><Text style={styles.statLabel}>min cette semaine</Text></VerreView>
+              <VerreView style={styles.statBox}><Text style={styles.statValue}>{statsGlobales.totalSessions}</Text><Text style={styles.statLabel}>sessions totales</Text></VerreView>
             </View>
           )}
 
           <SectionLabel style={{ marginTop: 8 }}>Progression par exercice</SectionLabel>
           {progressionData.filter(p => p.type === tab).length === 0 ? (
-            <View style={styles.emptyProgressionBox}>
+            <VerreView style={styles.emptyProgressionBox}>
               <Text style={styles.emptyProgressionText}>
                 Aucune session enregistrée encore. Lance le métronome sur un exercice et
                 pratique au moins 15 secondes — ta progression apparaîtra ici automatiquement !
               </Text>
-            </View>
+            </VerreView>
           ) : (
             progressionData.filter(p => p.type === tab).map((p, i) => {
               const pct = p.bpmObjectif ? Math.min(Math.round((p.bpmActuel / p.bpmObjectif) * 100), 100) : 0;
               return (
-                <View key={i} style={styles.progressionCard}>
+                <VerreView key={i} style={styles.progressionCard}>
                   <View style={styles.progressionHeader}>
                     <Text style={styles.progressionExo}>{p.exercice}</Text>
                     <Text style={styles.progressionBpm}>{p.bpmActuel} / {p.bpmObjectif || '-'} BPM</Text>
@@ -417,19 +418,19 @@ export default function GuitareScreen({ navigation }) {
                     <Text style={styles.progressionMeta}>{p.nbSessions} session{p.nbSessions > 1 ? 's' : ''}</Text>
                     <Text style={styles.progressionMeta}>Dernière : {p.derniereSession}</Text>
                   </View>
-                </View>
+                </VerreView>
               );
             })
           )}
 
-          <View style={[styles.coachBoxProg, { borderColor: PALETTE.orange + '30' }]}>
+          <VerreView style={[styles.coachBoxProg, { borderColor: PALETTE.orange + '30' }]}>
             <Text style={[styles.coachLabelProg, { color: PALETTE.violet }]}>🌟 Kira</Text>
             <Text style={styles.coachTextProg}>
               Chaque session que tu pratiques avec le métronome (au moins 15 secondes) est
               enregistrée automatiquement ici. Continue régulièrement pour voir ta
               progression en BPM grimper !
             </Text>
-          </View>
+          </VerreView>
         </ScrollView>
       )}
 

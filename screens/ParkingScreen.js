@@ -26,6 +26,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 const DEFAULT_PARKING = {
   adresse: 'Rue Victor Hugo, 47300 Villeneuve-sur-Lot',
@@ -228,7 +229,7 @@ export default function ParkingScreen({ navigation }) {
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
         {parking.actif ? (
-          <View style={[styles.parkCard, { borderColor: PALETTE.cyan + '30' }]}>
+          <VerreView style={[styles.parkCard, { borderColor: PALETTE.cyan + '30' }]}>
             <View style={styles.parkHeader}>
               <Text style={{ fontSize: 32 }}>🚗</Text>
               <View style={{ flex: 1 }}>
@@ -284,16 +285,16 @@ export default function ParkingScreen({ navigation }) {
             )}
 
             <View style={styles.statsRow}>
-              <View style={styles.statBox}>
+              <VerreView style={styles.statBox}>
                 <Text style={{ fontSize: 16 }}>⏰</Text>
                 <Text style={styles.statLabel}>Garée à</Text>
                 <Text style={[styles.statValue, { color: PALETTE.cyan }]}>{parking.heureArrivee}</Text>
-              </View>
-              <View style={styles.statBox}>
+              </VerreView>
+              <VerreView style={styles.statBox}>
                 <Text style={{ fontSize: 16 }}>⏱️</Text>
                 <Text style={styles.statLabel}>Expire à</Text>
                 <Text style={[styles.statValue, { color: PALETTE.cyan }]}>{heureExpiration}</Text>
-              </View>
+              </VerreView>
             </View>
 
             <View
@@ -307,13 +308,13 @@ export default function ParkingScreen({ navigation }) {
               </Text>
             </View>
 
-            <View style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
+            <VerreView style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
               <Text style={[styles.coachLabel, { color: PALETTE.violet }]}>🌟 Kira</Text>
               <Text style={styles.coachText}>
                 Je te rappellerai 15 minutes avant l'expiration pour éviter l'amende
                 {urgence ? ' — c\'est maintenant !' : '.'}
               </Text>
-            </View>
+            </VerreView>
 
             <TouchableOpacity
               style={[styles.guideBtn, { backgroundColor: PALETTE.cyan }]}
@@ -336,7 +337,7 @@ export default function ParkingScreen({ navigation }) {
                 <Text style={{ color: PALETTE.pink, fontSize: 12, fontWeight: '600' }}>🗑 Effacer</Text>
               </TouchableOpacity>
             </View>
-          </View>
+          </VerreView>
         ) : (
           <View style={styles.emptyState}>
             <Text style={{ fontSize: 44, marginBottom: 12 }}>🚗</Text>

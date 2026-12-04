@@ -25,6 +25,7 @@ import { getActualites } from '../utils/newsCaller';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 const CATEGORIES = ['Tout', 'Tech', 'Santé', 'Sport', 'Musique', 'Environnement', 'Culture'];
 
@@ -120,17 +121,17 @@ export default function ActualitesScreen({ navigation }) {
           contentContainerStyle={{ padding: 16, paddingBottom: 60 }}
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
         >
-          <View style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
+          <VerreView style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
             <Text style={[styles.coachLabel, { color: PALETTE.violet }]}>🌟 Kira — Synthèse</Text>
             <Text style={styles.coachText}>
               {source === 'live'
                 ? `${articles.length} articles trouvés via ${providersActifs.join(' + ')}. Appuie sur "Lire l'article complet" pour le voir sans quitter l'app !`
                 : "Configure NewsAPI et/ou GNews pour des actualités toujours à jour."}
             </Text>
-          </View>
+          </VerreView>
 
           {articles.map((a, i) => (
-            <View key={a.id ?? i} style={[styles.actuCard, { borderColor: a.c + '22', borderLeftColor: a.c }]}>
+            <VerreView key={a.id ?? i} style={[styles.actuCard, { borderColor: a.c + '22', borderLeftColor: a.c }]}>
               <TouchableOpacity onPress={() => setExpanded(expanded === (a.id ?? i) ? null : (a.id ?? i))} activeOpacity={0.85}>
                 <View style={styles.actuHeader}>
                   <View style={{ flex: 1 }}>
@@ -154,7 +155,7 @@ export default function ActualitesScreen({ navigation }) {
                   <Text style={styles.actuSrcSmall}>{a.src} · Appuie pour lire</Text>
                 )}
               </TouchableOpacity>
-            </View>
+            </VerreView>
           ))}
 
           {articles.length === 0 && <Text style={styles.emptyText}>Aucun article trouvé pour cette catégorie.</Text>}

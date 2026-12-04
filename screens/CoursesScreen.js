@@ -22,6 +22,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 const CATEGORIES = ['Épicerie', 'Viande', 'Légumes', 'Fruits', 'Laitiers', 'Boulangerie', 'Boissons', 'Hygiène'];
 const SUGGESTIONS_RAPIDES = ['Lait', 'Oeufs', 'Pain', 'Poulet', 'Avocat', 'Bananes', 'Riz', 'Tomates', 'Fromage'];
@@ -166,7 +167,7 @@ export default function CoursesScreen({ navigation }) {
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
         {/* Progression */}
-        <View style={[styles.progressCard, { borderColor: PALETTE.green + '30' }]}>
+        <VerreView style={[styles.progressCard, { borderColor: PALETTE.green + '30' }]}>
           <View style={styles.progressRow}>
             <Text style={styles.progressText}>{doneCount}/{total} articles</Text>
             <Text style={{ fontSize: 12, color: doneCount === total && total > 0 ? PALETTE.teal : '#888899' }}>
@@ -181,7 +182,7 @@ export default function CoursesScreen({ navigation }) {
               <Text style={styles.clearBtnText}>🗑 Supprimer les articles cochés ({doneCount})</Text>
             </TouchableOpacity>
           )}
-        </View>
+        </VerreView>
 
         {/* Liste */}
         {items.map(item => (
@@ -288,10 +289,10 @@ export default function CoursesScreen({ navigation }) {
         </View>
 
         {/* Conseil Kira */}
-        <View style={[styles.coachBox, { borderColor: theme.accent + '30', backgroundColor: theme.accent + '10' }]}>
+        <VerreView style={[styles.coachBox, { borderColor: theme.accent + '30', backgroundColor: theme.accent + '10' }]}>
           <Text style={[styles.coachLabel, { color: PALETTE.violet }]}>🌟 Kira suggère :</Text>
           <Text style={styles.coachText}>{conseilKira}</Text>
-        </View>
+        </VerreView>
 
         {/* LOT 92 — À l'inverse du conseil ci-dessus (recette du jour → ce
             qui manque), suggère une recette à partir de ce qui est DÉJÀ
@@ -311,7 +312,7 @@ export default function CoursesScreen({ navigation }) {
         {suggestionErreur && <Text style={styles.suggestionErreur}>{suggestionErreur}</Text>}
 
         {suggestion && (
-          <View style={[styles.suggestionCard, { borderColor: PALETTE.teal + '30' }]}>
+          <VerreView style={[styles.suggestionCard, { borderColor: PALETTE.teal + '30' }]}>
             <View style={styles.suggestionHeader}>
               <Text style={{ fontSize: 11, fontWeight: '700', color: PALETTE.teal, letterSpacing: 0.8 }}>
                 {(suggestion.recette.type || 'RECETTE').toUpperCase()}
@@ -344,7 +345,7 @@ export default function CoursesScreen({ navigation }) {
             {suggestion.recette.conseil && (
               <Text style={[styles.coachText, { marginTop: 10, fontStyle: 'italic' }]}>🌟 {suggestion.recette.conseil}</Text>
             )}
-          </View>
+          </VerreView>
         )}
 
         <Text style={styles.comingSoon}>

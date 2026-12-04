@@ -22,6 +22,7 @@ import { getData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 import { refreshKiraWidget } from '../utils/widgetUpdater';
 
 const BOUTONS_EAU = [
@@ -196,7 +197,7 @@ export default function SanteScreen({ navigation }) {
           ))}
         </View>
 
-        <View style={[styles.statCard, { borderColor: PALETTE.pink + '30' }]}>
+        <VerreView style={[styles.statCard, { borderColor: PALETTE.pink + '30' }]}>
           <View style={styles.statRow}>
             <Text style={styles.statLabel}>❤️ Fréquence cardiaque</Text>
             <Text style={[styles.statValue, { color: PALETTE.pink }]}>
@@ -204,21 +205,21 @@ export default function SanteScreen({ navigation }) {
             </Text>
           </View>
           <Text style={styles.statSub}>Zone Repos · Excellent</Text>
-        </View>
+        </VerreView>
 
         <View style={styles.dualRow}>
-          <View style={[styles.statCardHalf, { borderColor: 'rgba(255,255,255,0.06)' }]}>
+          <VerreView style={[styles.statCardHalf, { borderColor: 'rgba(255,255,255,0.06)' }]}>
             <Text style={styles.statLabelSmall}>⚖️ Poids</Text>
             <Text style={[styles.statValueBig, { color: PALETTE.orange }]}>{d.poids || '?'} kg</Text>
             <Text style={styles.statSub}>IMC {imc}</Text>
-          </View>
-          <View style={[styles.statCardHalf, { borderColor: 'rgba(255,255,255,0.06)' }]}>
+          </VerreView>
+          <VerreView style={[styles.statCardHalf, { borderColor: 'rgba(255,255,255,0.06)' }]}>
             <Text style={styles.statLabelSmall}>🔥 Calories restantes</Text>
             <Text style={[styles.statValueBig, { color: PALETTE.orange }]}>
               {(d.oCal || 0) - (d.cal || 0)}
             </Text>
             <Text style={styles.statSub}>sur {d.oCal || 0} objectif</Text>
-          </View>
+          </VerreView>
         </View>
 
         <View style={[styles.coachCard, { borderColor: theme.accent + '30', backgroundColor: theme.accent + '10' }]}>
@@ -229,14 +230,14 @@ export default function SanteScreen({ navigation }) {
         {/* Historique — se remplit jour après jour à partir de maintenant */}
         <SectionLabel style={{ marginTop: 18 }}>7 derniers jours</SectionLabel>
         {historique7j.length === 0 ? (
-          <View style={styles.emptyHistBox}>
+          <VerreView style={styles.emptyHistBox}>
             <Text style={styles.emptyHistText}>
               Ton historique se construit au fil des jours. Reviens demain — la journée
               d'aujourd'hui apparaîtra ici automatiquement !
             </Text>
-          </View>
+          </VerreView>
         ) : (
-          <View style={styles.histBox}>
+          <VerreView style={styles.histBox}>
             {historique7j.map((h, i) => (
               <View key={i} style={styles.histRow}>
                 <Text style={styles.histDay}>{h.date}</Text>
@@ -246,7 +247,7 @@ export default function SanteScreen({ navigation }) {
                 <Text style={styles.histValue}>{Math.round((h.pas || 0) / 1000)}k</Text>
               </View>
             ))}
-          </View>
+          </VerreView>
         )}
       </ScrollView>
 

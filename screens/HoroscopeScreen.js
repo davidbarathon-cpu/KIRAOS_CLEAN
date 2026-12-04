@@ -15,6 +15,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 const SIGNES = ['Bélier', 'Taureau', 'Gémeaux', 'Cancer', 'Lion', 'Vierge', 'Balance', 'Scorpion', 'Sagittaire', 'Capricorne', 'Verseau', 'Poissons'];
 
@@ -135,22 +136,22 @@ export default function HoroscopeScreen({ navigation }) {
                 ['💼', 'Travail', '⭐⭐⭐'],
                 ['💰', 'Finances', '⭐⭐⭐⭐⭐'],
               ].map(([icon, label, stars]) => (
-                <View key={label} style={styles.domainBox}>
+                <VerreView key={label} style={styles.domainBox}>
                   <Text style={{ fontSize: 22 }}>{icon}</Text>
                   <Text style={styles.domainLabel}>{label}</Text>
                   <Text style={[styles.domainStars, { color: h.color }]}>{stars}</Text>
-                </View>
+                </VerreView>
               ))}
             </View>
 
-            <View style={[styles.coachBox, { borderColor: theme.accent + '30', backgroundColor: theme.accent + '10' }]}>
+            <VerreView style={[styles.coachBox, { borderColor: theme.accent + '30', backgroundColor: theme.accent + '10' }]}>
               <Text style={[styles.coachLabel, { color: PALETTE.violet }]}>🌟 Kira</Text>
               <Text style={styles.coachText}>
                 Je tiens compte de ton signe ({signe}) pour adapter mon ton et mes suggestions
                 aujourd'hui. Les énergies du {signe} favorisent particulièrement l'expression
                 artistique — bon moment pour une session guitare !
               </Text>
-            </View>
+            </VerreView>
           </View>
         ) : (
           <View>

@@ -13,6 +13,7 @@ import { BackButton, ProgressBar, SectionLabel } from '../components/Shared';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 import { getData, setData } from '../utils/storage';
 
 const CLE_OBJECTIFS = 'objectifs_liste';
@@ -80,7 +81,7 @@ export default function ObjectifsScreen({ navigation }) {
     const cat = CATEGORIES.find(c => c.id === o.categorie) || CATEGORIES[CATEGORIES.length - 1];
     const termine = o.progres >= 100;
     return (
-      <View key={o.id} style={[styles.objectifCard, { borderColor: cat.couleur + '22', opacity: termine ? 0.7 : 1 }]}>
+      <VerreView key={o.id} style={[styles.objectifCard, { borderColor: cat.couleur + '22', opacity: termine ? 0.7 : 1 }]}>
         <View style={styles.objectifHeader}>
           <View style={{ flex: 1 }}>
             <Text style={styles.objectifTitre}>{termine ? '✅ ' : ''}{o.titre}</Text>
@@ -115,7 +116,7 @@ export default function ObjectifsScreen({ navigation }) {
             <Text style={{ color: PALETTE.pink, fontSize: 11 }}>Supprimer</Text>
           </TouchableOpacity>
         </View>
-      </View>
+      </VerreView>
     );
   };
 
@@ -129,11 +130,11 @@ export default function ObjectifsScreen({ navigation }) {
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
         {objectifs.length > 0 && (
-          <View style={[styles.resumeBox, { borderColor: theme.accent + '25' }]}>
+          <VerreView style={[styles.resumeBox, { borderColor: theme.accent + '25' }]}>
             <Text style={styles.resumeText}>
               {termines.length} sur {objectifs.length} objectif{objectifs.length > 1 ? 's' : ''} atteint{termines.length > 1 ? 's' : ''}
             </Text>
-          </View>
+          </VerreView>
         )}
 
         {enCours.length === 0 && termines.length === 0 && (

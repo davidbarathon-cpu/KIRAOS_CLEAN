@@ -35,6 +35,7 @@ import { refreshKiraWidget } from '../utils/widgetUpdater';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 const COLORS = [PALETTE.purple, PALETTE.pink, PALETTE.teal, PALETTE.orange, PALETTE.blue, PALETTE.magenta];
 
@@ -207,7 +208,7 @@ export default function AgendaScreen({ navigation }) {
         )}
 
         {events.map(ev => (
-          <View key={ev.id} style={[styles.eventCard, { borderColor: ev.c + '22', borderLeftColor: ev.c }]}>
+          <VerreView key={ev.id} style={[styles.eventCard, { borderColor: ev.c + '22', borderLeftColor: ev.c }]}>
             <Text style={styles.eventHeure}>{ev.h}</Text>
             <View style={{ flex: 1 }}>
               <View style={styles.eventTitleRow}>
@@ -219,7 +220,7 @@ export default function AgendaScreen({ navigation }) {
             <TouchableOpacity onPress={() => removeEvent(ev)}>
               <Text style={styles.removeBtn}>×</Text>
             </TouchableOpacity>
-          </View>
+          </VerreView>
         ))}
 
         {!showAdd ? (

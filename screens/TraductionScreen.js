@@ -21,6 +21,7 @@ import { getActiveTraductionProvider, getAllApiKeys, setActiveTraductionProvider
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 import { traduireTexte } from '../utils/translationCaller';
 
 const LANGUES = [
@@ -163,7 +164,7 @@ export default function TraductionScreen({ navigation }) {
           </View>
         )}
 
-        <View style={[styles.textBox, { borderColor: theme.accent + '25' }]}>
+        <VerreView style={[styles.textBox, { borderColor: theme.accent + '25' }]}>
           <TextInput
             style={styles.textInput}
             placeholder={`Texte en ${labelLang(langSource)}...`}
@@ -178,7 +179,7 @@ export default function TraductionScreen({ navigation }) {
               <Text style={{ color: '#555566', fontSize: 14 }}>✕</Text>
             </TouchableOpacity>
           )}
-        </View>
+        </VerreView>
 
         <TouchableOpacity style={[styles.traduireBtn, { backgroundColor: theme.accent, opacity: texteSource.trim() ? 1 : 0.4 }]} onPress={traduire} disabled={!texteSource.trim() || loading}>
           {loading ? <ActivityIndicator color="#fff" size="small" /> : <Text style={{ color: '#fff', fontWeight: '700', fontSize: 14 }}>Traduire →</Text>}
@@ -194,10 +195,10 @@ export default function TraductionScreen({ navigation }) {
           </View>
         ) : null}
 
-        <View style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
+        <VerreView style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
           <Text style={[styles.coachLabel, { color: PALETTE.violet }]}>🌟 Kira</Text>
           <Text style={styles.coachText}>Tu peux aussi me demander dans le chat : "traduis bonjour en russe" et je m'en occupe directement !</Text>
-        </View>
+        </VerreView>
       </ScrollView>
     </View>
   );

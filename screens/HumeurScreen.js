@@ -14,6 +14,7 @@ import { getData, setData } from '../utils/storage';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 const CLE_HUMEUR = 'humeur_historique';
 
@@ -125,7 +126,7 @@ export default function HumeurScreen({ navigation }) {
         </View>
 
         {entreeAujourdhui && (
-          <View style={[styles.noteBox, { borderColor: theme.accent + '25' }]}>
+          <VerreView style={[styles.noteBox, { borderColor: theme.accent + '25' }]}>
             <Text style={styles.noteLabel}>Une note pour aujourd'hui (optionnel)</Text>
             <TextInput
               style={styles.noteInput}
@@ -136,7 +137,7 @@ export default function HumeurScreen({ navigation }) {
               onBlur={enregistrerNote}
               multiline
             />
-          </View>
+          </VerreView>
         )}
 
         <SectionLabel style={{ marginTop: 22 }}>Cette semaine</SectionLabel>
@@ -152,7 +153,7 @@ export default function HumeurScreen({ navigation }) {
         </View>
 
         {moyenneSemaine !== null && (
-          <View style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
+          <VerreView style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
             <Text style={[styles.coachLabel, { color: PALETTE.violet }]}>🌟 Kira</Text>
             <Text style={styles.coachText}>
               {joursRenseignesSemaine < 3
@@ -163,7 +164,7 @@ export default function HumeurScreen({ navigation }) {
                     ? "La semaine a semblé difficile. Accorde-toi un moment rien que pour toi aujourd'hui si tu peux."
                     : "Une semaine dans la moyenne — normal d'avoir des hauts et des bas."}
             </Text>
-          </View>
+          </VerreView>
         )}
 
         <Text style={styles.infoSmall}>

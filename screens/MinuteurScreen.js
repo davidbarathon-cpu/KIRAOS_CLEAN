@@ -15,6 +15,7 @@ import { BackButton, ProgressRing } from '../components/Shared';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 import { enregistrerSession, getStatistiques } from '../utils/minuteurHistorique';
 import { programmerNotificationDansSecondes, annulerNotifications } from '../utils/notifications';
 
@@ -147,23 +148,23 @@ export default function MinuteurScreen({ navigation }) {
         </View>
 
         <View style={styles.statsRow}>
-          <View style={styles.statBox}>
+          <VerreView style={styles.statBox}>
             <Text style={styles.statValue}>{stats.pomodorosAujourdhui}</Text>
             <Text style={styles.statLabel}>Pomodoros aujourd'hui</Text>
-          </View>
-          <View style={styles.statBox}>
+          </VerreView>
+          <VerreView style={styles.statBox}>
             <Text style={styles.statValue}>{stats.minutesSemaine}</Text>
             <Text style={styles.statLabel}>Minutes cette semaine</Text>
-          </View>
+          </VerreView>
         </View>
 
-        <View style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
+        <VerreView style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
           <Text style={[styles.coachLabel, { color: PALETTE.violet }]}>🌟 Kira</Text>
           <Text style={styles.coachText}>
             La technique Pomodoro : 25 minutes de concentration totale, puis une vraie pause.
             Après 4 pomodoros, prends une pause longue — ton cerveau te remerciera.
           </Text>
-        </View>
+        </VerreView>
       </View>
     </View>
   );

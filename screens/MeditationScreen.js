@@ -13,6 +13,7 @@ import { BackButton, ProgressRing, SectionLabel } from '../components/Shared';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 import { getData, setData } from '../utils/storage';
 import { programmerNotificationDansSecondes, annulerNotifications } from '../utils/notifications';
 
@@ -170,14 +171,14 @@ export default function MeditationScreen({ navigation }) {
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
         <View style={styles.statsRow}>
-          <View style={styles.statBox}>
+          <VerreView style={styles.statBox}>
             <Text style={styles.statValue}>{stats.totalMinutes}</Text>
             <Text style={styles.statLabel}>Minutes méditées</Text>
-          </View>
-          <View style={styles.statBox}>
+          </VerreView>
+          <VerreView style={styles.statBox}>
             <Text style={styles.statValue}>{stats.seancesCount}</Text>
             <Text style={styles.statLabel}>Séances terminées</Text>
-          </View>
+          </VerreView>
         </View>
 
         <SectionLabel style={{ marginTop: 6 }}>Séances</SectionLabel>

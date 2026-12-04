@@ -15,6 +15,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 import { getMeteoReelle } from '../utils/weatherCaller';
 import { getPhaseLunaireActuelle, getProchainesPhasesPrincipales } from '../utils/moonPhase';
 import { cacherMeteoPourWidget, refreshKiraWidget } from '../utils/widgetUpdater';
@@ -197,21 +198,21 @@ export default function MeteoScreen({ navigation }) {
                 ['💨', 'Vent', `${meteo.vent} km/h`],
                 ['☀️', 'UV', `${meteo.uv}/10`],
               ].map(([icon, label, val]) => (
-                <View key={label} style={[styles.statBox, { borderColor: PALETTE.blue + '25' }]}>
+                <VerreView key={label} style={[styles.statBox, { borderColor: PALETTE.blue + '25' }]}>
                   <Text style={{ fontSize: 20 }}>{icon}</Text>
                   <Text style={styles.statLabel}>{label}</Text>
                   <Text style={[styles.statValue, { color: PALETTE.blue }]}>{val}</Text>
-                </View>
+                </VerreView>
               ))}
             </View>
 
-            <View style={[styles.coachBox, { borderColor: theme.accent + '30', backgroundColor: theme.accent + '10' }]}>
+            <VerreView style={[styles.coachBox, { borderColor: theme.accent + '30', backgroundColor: theme.accent + '10' }]}>
               <Text style={[styles.coachLabel, { color: PALETTE.violet }]}>🌟 Kira dit :</Text>
               <Text style={styles.coachText}>
                 Avec {meteo.temp}°C et {meteo.condition.toLowerCase()}, les conditions sont
                 {meteo.temp > 28 ? ' chaudes — pense à bien t\'hydrater si tu sors !' : ' bonnes pour sortir.'}
               </Text>
-            </View>
+            </VerreView>
           </View>
         )}
 
@@ -239,7 +240,7 @@ export default function MeteoScreen({ navigation }) {
               <Text style={styles.moonName}>{phaseLuneActuelle.nom}</Text>
               <Text style={styles.moonSub}>Lune illuminée à {phaseLuneActuelle.illumination}%</Text>
             </View>
-            <View style={[styles.phasesBox, { borderColor: 'rgba(255,255,255,0.06)' }]}>
+            <VerreView style={[styles.phasesBox, { borderColor: 'rgba(255,255,255,0.06)' }]}>
               {prochainesPhases.map((p, i) => (
                 <View key={i} style={styles.phaseRow}>
                   <Text style={{ fontSize: 18 }}>{p.icon}</Text>
@@ -247,7 +248,7 @@ export default function MeteoScreen({ navigation }) {
                   <Text style={styles.phaseDate}>{p.date}</Text>
                 </View>
               ))}
-            </View>
+            </VerreView>
             <Text style={styles.comingSoon}>
               ⓘ Calcul astronomique réel (cycle synodique lunaire). Les heures précises de
               lever/coucher de lune dépendraient de ta position géographique exacte — non

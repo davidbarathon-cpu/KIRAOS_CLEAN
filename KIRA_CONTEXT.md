@@ -1864,3 +1864,9 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - Validé : exécution verte (1 min 55) ; mise à jour reçue sur le téléphone.
 - GUIDE_PUBLICATION_AUTO.md ajouté. Avant tout `git push` local : `git pull` (le dépôt change aussi côté Claude).
 - Reste 🔴 sur PC : build natif (module natif, permission, app.json, plugins). Option future : compilation APK sur GitHub + bandeau « Installer » dans l'appli (comme Piano Orchestra) — nécessite la même clé de signature.
+
+## LOT 105 — 🟢 En ligne — Cartes « verre » sur les modules (04/12/2026)
+- components/VerreView.js : remplace un <View> de carte sans changer la mise en page (mêmes styles/enfants) ; dégradé SVG teinté de la couleur d'origine de la carte (blanc → violet doux), reflet en haut, liseré haut lumineux, taille mesurée par onLayout (leçon du lot 102).
+- utils/verreEtat.js : drapeau « effets verre » posé par FondModule (theme.effetsVerre) ; désactivé → View normale comme avant.
+- Appliqué par script (parser Babel) aux cartes de 22 écrans : Cuisine, Courses, Santé, Agenda, Domotique, Guitare, Potager, Météo, Notes, Parking, Budget, etc. (≈60 cartes). Les lignes de liste (itemRow, depenseRow), la boîte de tablature et les zones en pointillés restent plates exprès (perf/lisibilité).
+- Livré directement par Claude sur `main` → GitHub publie l'OTA. Non testé sur appareil : à valider visuellement.

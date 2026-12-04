@@ -14,6 +14,7 @@ import { getFavoris, retirerFavori } from '../utils/cuisineFavoris';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 // LOT 88 — construit un texte lisible pour le partage natif (WhatsApp, SMS,
 // mail...), même esprit que l'export PDF santé/guitare existant mais sans
@@ -101,11 +102,11 @@ export default function CuisineFavorisScreen({ navigation }) {
           ))}
 
           {r.conseil && (
-            <View style={[styles.conseilBox, { borderColor: theme.accent + '44' }]}>
+            <VerreView style={[styles.conseilBox, { borderColor: theme.accent + '44' }]}>
               <Text style={{ fontSize: 14, marginBottom: 6 }}>🌟</Text>
               <Text style={{ color: theme.accent, fontSize: 12, fontWeight: '600', marginBottom: 4 }}>Conseil de Kira</Text>
               <Text style={{ color: '#aaa', fontSize: 12, lineHeight: 18 }}>{r.conseil}</Text>
-            </View>
+            </VerreView>
           )}
         </ScrollView>
       </View>

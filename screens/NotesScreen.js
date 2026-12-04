@@ -24,6 +24,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 const COLORS = [PALETTE.purple, PALETTE.orange, PALETTE.teal, PALETTE.pink, PALETTE.blue, PALETTE.violet, PALETTE.magenta, PALETTE.green];
 
@@ -212,12 +213,12 @@ export default function NotesScreen({ navigation, route }) {
           </View>
         )}
 
-        <View style={styles.infoBox}>
+        <VerreView style={styles.infoBox}>
           <Text style={styles.infoText}>
             💡 Dis ou écris "Kira, note que..." dans le chat, et la note apparaîtra ici
             automatiquement avec le badge 🌟.
           </Text>
-        </View>
+        </VerreView>
       </ScrollView>
     </View>
   );

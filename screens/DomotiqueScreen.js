@@ -25,6 +25,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 const ICON_PAR_TYPE = { lumiere: '💡', prise: '🔌', thermostat: '🌡️', volet: '🪟', autre: '🏠' };
 
@@ -75,13 +76,13 @@ export default function DomotiqueScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
-        <View style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
+        <VerreView style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
           <Text style={[styles.coachLabel, { color: '#94A3B8' }]}>🌟 Kira</Text>
           <Text style={styles.coachText}>
             L'app est prête pour plusieurs écosystèmes domotique. Active le driver Démo pour
             tester l'interface, ou configure Philips Hue si tu as un Bridge chez toi.
           </Text>
-        </View>
+        </VerreView>
 
         {/* ── Appareils (de tous les drivers actifs combinés) ── */}
         <SectionLabel style={{ marginTop: 16 }}>Mes appareils</SectionLabel>
@@ -93,7 +94,7 @@ export default function DomotiqueScreen({ navigation }) {
           </Text>
         ) : (
           appareils.map(a => (
-            <View key={`${a.driverId}-${a.id}`} style={[styles.deviceCard, { borderColor: a.etat === 'allume' ? PALETTE.yellow + '33' : 'rgba(255,255,255,0.05)' }]}>
+            <VerreView key={`${a.driverId}-${a.id}`} style={[styles.deviceCard, { borderColor: a.etat === 'allume' ? PALETTE.yellow + '33' : 'rgba(255,255,255,0.05)' }]}>
               <View style={[styles.deviceIcon, { backgroundColor: a.etat === 'allume' ? PALETTE.yellow + '20' : 'rgba(255,255,255,0.05)' }]}>
                 <Text style={{ fontSize: 18 }}>{ICON_PAR_TYPE[a.type] || '🏠'}</Text>
               </View>
@@ -108,7 +109,7 @@ export default function DomotiqueScreen({ navigation }) {
               ) : (
                 <Toggle value={a.etat === 'allume'} onChange={() => toggleAppareil(a)} color={PALETTE.yellow} />
               )}
-            </View>
+            </VerreView>
           ))
         )}
 
@@ -117,7 +118,7 @@ export default function DomotiqueScreen({ navigation }) {
         {DRIVERS_DISPONIBLES.map(driver => {
           const actif = driversActifs.includes(driver.id);
           return (
-            <View key={driver.id} style={[styles.driverCard, { borderColor: actif ? PALETTE.green + '30' : 'rgba(255,255,255,0.06)' }]}>
+            <VerreView key={driver.id} style={[styles.driverCard, { borderColor: actif ? PALETTE.green + '30' : 'rgba(255,255,255,0.06)' }]}>
               <Text style={{ fontSize: 22 }}>{driver.icon}</Text>
               <View style={{ flex: 1 }}>
                 <Text style={styles.driverName}>{driver.nom}</Text>
@@ -133,7 +134,7 @@ export default function DomotiqueScreen({ navigation }) {
                 }}
                 color={PALETTE.green}
               />
-            </View>
+            </VerreView>
           );
         })}
 

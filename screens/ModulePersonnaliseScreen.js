@@ -31,6 +31,7 @@ import {
 import { getTheme } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreView } from '../components/VerreView'; // LOT 105
 
 /**
  * Construit un nouvel élément vide conforme aux champs de la définition
@@ -137,7 +138,7 @@ export default function ModulePersonnaliseScreen({ navigation, route }) {
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
         {/* Barre de progression — uniquement si le module a une case à cocher */}
         {champCheckbox && total > 0 && (
-          <View style={[styles.progressCard, { borderColor: definition.color + '30' }]}>
+          <VerreView style={[styles.progressCard, { borderColor: definition.color + '30' }]}>
             <View style={styles.progressRow}>
               <Text style={styles.progressText}>{doneCount}/{total} éléments</Text>
               <Text style={{ fontSize: 12, color: doneCount === total ? definition.color : '#888899' }}>
@@ -147,7 +148,7 @@ export default function ModulePersonnaliseScreen({ navigation, route }) {
             <View style={styles.progressTrack}>
               <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: definition.color }]} />
             </View>
-          </View>
+          </VerreView>
         )}
 
         {items.length === 0 && (

@@ -56,7 +56,7 @@ export default function KiraChatScreen({ navigation }) {
     profil: {}, sante: {}, agenda: [], courses: [], notes: [], kiraState: 'flow',
   });
   const [providerActif, setProviderActif] = useState(null);
-  const [kiraIconActive, setKiraIconActive] = useState('etoile');
+  const [kiraIconActive, setKiraIconActive] = useState('embleme');
   const [ecouteVocale, setEcouteVocale] = useState(false);
   const [voixActivee, setVoixActivee] = useState(true);
   const [kiraEnTrainDeParler, setKiraEnTrainDeParler] = useState(false);

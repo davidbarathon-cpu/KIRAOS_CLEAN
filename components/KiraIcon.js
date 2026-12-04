@@ -24,6 +24,7 @@ import Svg, {
 import { KIRA_ICONS, getRendu3DActif } from '../utils/apiKeys';
 import { KIRA_STATE_COLORS } from '../utils/theme';
 import KiraOrb3D from './KiraOrb3D';
+import KiraEmbleme from './KiraEmbleme'; // LOT 101
 
 const AnimatedEllipse = Animated.createAnimatedComponent(Ellipse);
 
@@ -32,7 +33,7 @@ const VITESSE_PAR_ETAT = { rush: 0.55, flow: 1, recovery: 1.6 };
 // Couleurs du dégradé cristallin de base (bleu→violet→rose comme le K)
 const CRISTAL_DEGRADE = ['#22D3EE', '#6C63FF', '#F472B6'];
 
-export default function KiraIcon({ size = 44, color = '#6C63FF', iconId = 'etoile', emojiSize, kiraState, modeEco = false, apercu = false }) {
+export default function KiraIcon({ size = 44, color = '#6C63FF', iconId = 'embleme', emojiSize, kiraState, modeEco = false, apercu = false }) {
   const config = KIRA_ICONS.find(i => i.id === iconId) || KIRA_ICONS[0];
   const couleurFinale = kiraState ? (KIRA_STATE_COLORS[kiraState] || color) : color;
   const facteurVitesse = kiraState ? (VITESSE_PAR_ETAT[kiraState] || 1) : 1;
@@ -172,6 +173,12 @@ export default function KiraIcon({ size = 44, color = '#6C63FF', iconId = 'etoil
   // sur l'icône 2D habituelle plutôt que de laisser un espace vide.
   if (rendu3D && !erreur3D) {
     return <KiraOrb3D size={size} color={couleurFinale} backgroundColor="#07070e" onErreur={() => setErreur3D(true)} />;
+  }
+
+  // LOT 101 — l'emblème Kira (le « K » cristal à anneau doré) est dessiné par
+  // son propre composant ; les autres icônes gardent le rendu orbe ci-dessous.
+  if (config.animation === 'embleme') {
+    return <KiraEmbleme size={size} color={couleurFinale} kiraState={kiraState} modeEco={modeEco} apercu={apercu} />;
   }
 
   return (

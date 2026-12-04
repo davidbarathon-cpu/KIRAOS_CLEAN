@@ -72,6 +72,8 @@ import {
 import { exporterDonneesJSON, getDateDerniereSauvegardeAuto, importerDonneesJSON } from '../utils/dataBackup'; // LOT 58 / LOT 74 / LOT 87
 import { getData, resetAllData, setData } from '../utils/storage';
 import { getTheme, PALETTE, THEMES } from '../utils/theme';
+import ErreurBoundary from '../components/ErreurBoundary'; // LOT 99
+import { infosMiseAJour, redemarrerApplication, verifierEtTelecharger } from '../utils/miseAJour'; // LOT 102
 
 const SECTIONS = [
   { id: 'profil', l: '👤 Profil' },
@@ -152,7 +154,7 @@ export default function ParametresScreen({ navigation }) {
   const [hueMessage, setHueMessage] = useState(null);
   const [traductionProviderActif, setTraductionProviderActif] = useState('deepl');
   const [actualitesProvidersActifs, setActualitesProvidersActifsState] = useState(['newsapi']);
-  const [kiraIconActive, setKiraIconActiveState] = useState('etoile');
+  const [kiraIconActive, setKiraIconActiveState] = useState('embleme');
   const [rendu3DActif, setRendu3DActifState] = useState(false); // LOT 63
   const [faitsMemorises, setFaitsMemorises] = useState([]);
 
@@ -450,7 +452,7 @@ export default function ParametresScreen({ navigation }) {
   };
 
   const validerHeureNotifKira = async (notifConfig, texteSaisi) => {
-    const heure = normaliserHeure(texteSaisi);
+    const heure = typeof normaliserHeure === 'function' ? normaliserHeure(texteSaisi) : (/^([01]?\d|2[0-3]):[0-5]\d$/.test(String(texteSaisi).trim()) ? String(texteSaisi).trim().padStart(5, '0') : null);
     if (!heure) {
       Alert.alert('Heure invalide', 'Écris l\'heure sous la forme 21:30 (entre 00:00 et 23:59).');
       const sauvegardees = (await getData('prefs')) || {};
@@ -465,8 +467,32 @@ export default function ParametresScreen({ navigation }) {
     await reprogrammerQuotidienne(notifConfig.key, notifConfig.titre, notifConfig.corps, h, m);
   };
 
+  // LOT 102 — mises à jour en ligne
+  const [majEnCours, setMajEnCours] = useState(false);
+  const verifierMiseAJourManuel = async () => {
+    setMajEnCours(true);
+    const r = await verifierEtTelecharger();
+    setMajEnCours(false);
+    if (r.etat === 'telechargee') {
+      Alert.alert('✨ Mise à jour téléchargée', 'Redémarrer Kira maintenant pour l\'appliquer ?', [
+        { text: 'Plus tard', style: 'cancel' },
+        { text: 'Redémarrer', onPress: () => { redemarrerApplication().catch(() => {}); } },
+      ]);
+    } else if (r.etat === 'a-jour') {
+      Alert.alert('✅ Kira est à jour', 'Aucune nouvelle mise à jour disponible.');
+    } else if (r.etat === 'desactive') {
+      Alert.alert('Mises à jour désactivées', 'Cette version de Kira n\'a pas les mises à jour en ligne (version de développement).');
+    } else {
+      Alert.alert('Impossible de vérifier', `${r.message || 'Erreur inconnue'}\n\nVérifie ta connexion internet.`);
+    }
+  };
+
   const nettoyerNotifications = async () => {
     const prefsActuelles = (await getData('prefs')) || {};
+    if (typeof resynchroniserNotificationsKira !== 'function') {
+      Alert.alert('Fichier à mettre à jour', "Recopie utils/notifications.js depuis le ZIP du lot 97, puis relance l'application.");
+      return;
+    }
     const total = await resynchroniserNotificationsKira(prefsActuelles);
     Alert.alert('🧹 Notifications nettoyées', `Toutes les anciennes notifications ont été supprimées. ${total} notification(s) programmée(s) au total (rappels activés + alarmes du Réveil).`);
   };
@@ -552,7 +578,7 @@ export default function ParametresScreen({ navigation }) {
             ))}
           </View>
           <SectionLabel style={{ marginTop: 18 }}>Options visuelles</SectionLabel>
-          {[['Animations météo (pluie, givre...)', 'weatherFx'], ['Anneaux de stats rapides', 'quickStats'], ['Dicton du jour', 'dicton']].map(([label, key]) => (
+          {[['Animations météo (pluie, givre...)', 'weatherFx'], ['Fond aurore animé (accueil)', 'fondAnime'], ['Effet verre & lueurs colorées', 'effetsVerre'], ['Apparition animée des cartes', 'apparitionAnimee'], ['Anneaux de stats rapides', 'quickStats'], ['Dicton du jour', 'dicton']].map(([label, key]) => (
             <View key={key} style={styles.toggleRow}>
               <Text style={styles.toggleLabel}>{label}</Text>
               <Toggle value={prefs[key] !== false} onChange={v => updatePref(key, v)} color={accent} />
@@ -1461,7 +1487,12 @@ export default function ParametresScreen({ navigation }) {
             Active un rappel et choisis son heure : Kira t'envoie alors une vraie notification, même si l'application est fermée.
           </Text>
 
-          {NOTIFS_KIRA.map(notif => {
+          {!Array.isArray(NOTIFS_KIRA) && (
+            <Text style={[styles.infoSmall, { color: PALETTE.orange }]}>
+              ⚠️ Le fichier utils/notifications.js n'est pas à jour (version du lot 97 manquante) : recopie-le depuis le ZIP du lot 97, puis relance l'application.
+            </Text>
+          )}
+          {(Array.isArray(NOTIFS_KIRA) ? NOTIFS_KIRA : []).map(notif => {
             const actif = prefs[notif.key] !== false && prefs[notif.key] !== undefined ? prefs[notif.key] : false;
             // Par défaut tout est désactivé tant que l'utilisateur n'a pas explicitement activé
             // (contrairement aux autres préférences visuelles qui sont activées par défaut) —
@@ -1568,6 +1599,26 @@ export default function ParametresScreen({ navigation }) {
               </TouchableOpacity>
             </View>
           )}
+          {/* LOT 102 — Mises à jour en ligne */}
+          <SectionLabel style={{ marginTop: 18 }}>Mises à jour de l'application</SectionLabel>
+          {(() => {
+            const info = infosMiseAJour();
+            return (
+              <View style={[styles.notifCard, { borderColor: accent + '30' }]}>
+                <Text style={styles.infoSmall}>
+                  Kira peut recevoir de petites mises à jour par internet, sans réinstaller l'application.
+                  Elle vérifie toute seule à l'ouverture ; tu peux aussi le faire à la main.
+                </Text>
+                <Text style={[styles.infoSmall, { marginTop: 6 }]}>
+                  Canal : {info.canal}{'\n'}Version compatible : {info.runtime}{'\n'}
+                  {info.versionIntegree ? 'Version installée : celle du build (aucune mise à jour en ligne appliquée)' : `Mise à jour en ligne appliquée : ${String(info.idMiseAJour).slice(0, 8)}`}
+                </Text>
+                <TouchableOpacity style={[styles.saveBtn, { backgroundColor: accent, marginTop: 10 }]} onPress={verifierMiseAJourManuel} disabled={majEnCours}>
+                  <Text style={styles.saveBtnText}>{majEnCours ? '⏳ Recherche...' : '🔄 Rechercher une mise à jour'}</Text>
+                </TouchableOpacity>
+              </View>
+            );
+          })()}
           <TouchableOpacity style={[styles.dangerBtn, { backgroundColor: 'rgba(255,101,132,0.12)', borderColor: 'rgba(255,101,132,0.3)' }]} onPress={confirmReset}>
             <Text style={[styles.dangerBtnText, { color: PALETTE.pink }]}>⚠️ Réinitialiser l'application</Text>
           </TouchableOpacity>
@@ -1591,7 +1642,7 @@ export default function ParametresScreen({ navigation }) {
           </TouchableOpacity>
         ))}
       </ScrollView>
-      <ScrollView style={styles.contenuScroll} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>{renderSection()}</ScrollView>
+      <ScrollView style={styles.contenuScroll} contentContainerStyle={{ padding: 16, paddingBottom: 60 }}><ErreurBoundary resetKey={section}>{renderSection()}</ErreurBoundary></ScrollView>
     </View>
   );
 }

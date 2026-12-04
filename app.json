@@ -2,7 +2,7 @@
   "expo": {
     "name": "KiraOS_Clean",
     "slug": "kiraosclean",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "scheme": "kiraosclean",
     "orientation": "portrait",
     "icon": "./assets/icon.png",
@@ -12,7 +12,9 @@
       "policy": "appVersion"
     },
     "updates": {
-      "url": "https://u.expo.dev/3b752b86-2403-41df-8717-7a732907753d"
+      "url": "https://u.expo.dev/3b752b86-2403-41df-8717-7a732907753d",
+      "requestHeaders": { "expo-channel-name": "preview" },
+      "checkAutomatically": "ON_LOAD"
     },
     "ios": {
       "supportsTablet": true,
@@ -80,6 +82,7 @@
       "expo-secure-store",
       "./plugins/withHealthConnectManifest.js",
       "./plugins/withHealthConnectPermissionDelegate.js",
+      "./plugins/withGradleMemoire.js",
       [
         "expo-build-properties",
         {

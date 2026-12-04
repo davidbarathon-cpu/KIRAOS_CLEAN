@@ -1829,3 +1829,23 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - components/ErreurBoundary.js : affiche le message d'erreur + « Réessayer » au lieu d'un écran blanc ; réinitialisé au changement d'onglet.
 - ParametresScreen : contenu de chaque onglet enveloppé ; garde-fous si notifications.js est ancien (message orange, pas de crash).
 - À généraliser : envelopper aussi les autres écrans (App.js) avec ErreurBoundary.
+
+## LOT 101 — Emblème Kira animé + plugin mémoire Gradle (04/12/2026)
+- Demande : l'icône étoile paraît « trop simple » pour une app premium.
+- assets/kira_embleme.png : recadrage 512×512 de assets/icon.png (le K cristal à anneau doré), filigrane exclu.
+- components/KiraEmbleme.js : image + halo humeur + respiration + balayage de lumière + arc néon rotatif + étincelle orbitale + étoile qui scintille ; vitesse selon l'humeur (rush/flow/recovery) ; statique en mode éco et en aperçu ; détails coupés sous 34 px.
+- KIRA_ICONS : nouvelle entrée `embleme` en tête (animation 'embleme') ; KiraIcon.js la dispatche vers KiraEmbleme.
+- apiKeys.js : défaut = 'embleme' ; l'ancienne 'etoile' non choisie à la main migre vers l'emblème (drapeau prefs.kiraIconChoisieManuellement posé par setActiveKiraIcon).
+- plugins/withGradleMemoire.js : org.gradle.jvmargs (-Xmx4096m, Metaspace 1536m) via withGradleProperties + écriture de android/local.properties (ANDROID_HOME, ANDROID_SDK_ROOT, %LOCALAPPDATA%\Android\Sdk). Enregistré dans app.json.
+- Rappel build local : prebuild --clean → ./gradlew --stop → ./gradlew assembleRelease. Build 4m31 OK avec 4 Go.
+- Lots 97-100 validés sur téléphone le 04/12 : notifications nettoyées (0 programmée), Santé synchronisée Health Connect, Kira visible dans Health Connect
+
+## LOT 102 — Correctif cartes en verre + mises à jour en ligne (04/12/2026)
+- Lots 101 validés : emblème Kira animé « beaucoup mieux, fluide ».
+- Bug : dernière ligne de l'agenda plus sombre → GlassCard utilisait un Svg 100 % non redimensionné après le chargement asynchrone du contenu. Correctif : onLayout + dimensions explicites (dim.w/dim.h), gloss = 45 % de la hauteur.
+- Objectif de David : moins de rebuilds (longs), petites mises à jour en ligne + gros build de temps en temps.
+- Constat : app.json avait updates.url + runtimeVersion appVersion mais PAS de canal ; un build local (gradlew) n'envoie aucun en-tête de canal → aucune OTA possible. Ajout : updates.requestHeaders {"expo-channel-name":"preview"}, checkAutomatically ON_LOAD, version 1.1.0.
+- utils/miseAJour.js (expo-updates) : infosMiseAJour, verifierEtTelecharger, redemarrerApplication, verifierAuDemarrage (silencieux, +4 s, ignoré en __DEV__) ; App.js l'appelle ; Paramètres → Sécurité : carte « Mises à jour » (canal, runtime, id, bouton).
+- GUIDE_MISES_A_JOUR.md : 🟢 en ligne / 🔴 build requis ; routine (npx expo export → git → eas update --branch preview) ; mise en route du canal ; règle : monter `version` à chaque gros build natif.
+- Convention à partir du lot 103 : chaque lot indique « 🟢 En ligne » ou « 🔴 Build requis ».
+- À valider : canal « preview » existe côté EAS et pointe sur la branche preview (eas channel:view preview).

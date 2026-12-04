@@ -7,7 +7,7 @@
 //  éco), la carte redevient une simple carte plate comme avant.
 // ═══════════════════════════════════════════
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Animated, Easing, Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 
@@ -28,6 +28,14 @@ export function GlassCard({
 }) {
   const id = useRef(`glass${++compteurId}`).current;
   const echelle = useRef(new Animated.Value(1)).current;
+  // LOT 102 — taille réelle de la carte, mesurée : quand le contenu grandit après
+  // l'affichage (ex. l'agenda qui se charge), le dégradé SVG suit au lieu de
+  // laisser le bas de la carte « plus foncé » (bug de la dernière ligne).
+  const [dim, setDim] = useState(null);
+  const surLayout = e => {
+    const { width, height } = e.nativeEvent.layout;
+    setDim(d => (d && Math.abs(d.w - width) < 0.5 && Math.abs(d.h - height) < 0.5 ? d : { w: width, h: height }));
+  };
 
   const appuyer = () =>
     Animated.spring(echelle, { toValue: 0.97, useNativeDriver: true, speed: 40, bounciness: 0 }).start();
@@ -35,22 +43,24 @@ export function GlassCard({
     Animated.spring(echelle, { toValue: 1, useNativeDriver: true, speed: 30, bounciness: 8 }).start();
 
   const interieur = enabled ? (
-    <View style={{ borderRadius: radius, overflow: 'hidden', borderWidth: 1, borderColor: color + '66' }}>
-      <Svg style={StyleSheet.absoluteFill} width="100%" height="100%">
-        <Defs>
-          <LinearGradient id={`${id}a`} x1="0" y1="0" x2="1" y2="1">
-            <Stop offset="0" stopColor={color} stopOpacity="0.30" />
-            <Stop offset="0.55" stopColor={color} stopOpacity="0.08" />
-            <Stop offset="1" stopColor={color} stopOpacity="0.20" />
-          </LinearGradient>
-          <LinearGradient id={`${id}b`} x1="0" y1="0" x2="0" y2="1">
-            <Stop offset="0" stopColor="#ffffff" stopOpacity="0.16" />
-            <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
-          </LinearGradient>
-        </Defs>
-        <Rect x="0" y="0" width="100%" height="100%" fill={`url(#${id}a)`} />
-        <Rect x="0" y="0" width="100%" height="45%" fill={`url(#${id}b)`} />
-      </Svg>
+    <View onLayout={surLayout} style={{ borderRadius: radius, overflow: 'hidden', borderWidth: 1, borderColor: color + '66' }}>
+      {dim && (
+        <Svg style={StyleSheet.absoluteFill} width={dim.w} height={dim.h}>
+          <Defs>
+            <LinearGradient id={`${id}a`} x1="0" y1="0" x2="1" y2="1">
+              <Stop offset="0" stopColor={color} stopOpacity="0.30" />
+              <Stop offset="0.55" stopColor={color} stopOpacity="0.08" />
+              <Stop offset="1" stopColor={color} stopOpacity="0.20" />
+            </LinearGradient>
+            <LinearGradient id={`${id}b`} x1="0" y1="0" x2="0" y2="1">
+              <Stop offset="0" stopColor="#ffffff" stopOpacity="0.16" />
+              <Stop offset="1" stopColor="#ffffff" stopOpacity="0" />
+            </LinearGradient>
+          </Defs>
+          <Rect x="0" y="0" width={dim.w} height={dim.h} fill={`url(#${id}a)`} />
+          <Rect x="0" y="0" width={dim.w} height={dim.h * 0.45} fill={`url(#${id}b)`} />
+        </Svg>
+      )}
       <View style={[{ padding: 14 }, contentStyle]}>{children}</View>
     </View>
   ) : (

@@ -27,7 +27,7 @@ export default function EcouteRapideScreen({ navigation }) {
   const [texteEntendu, setTexteEntendu] = useState('');
   const [reponseKira, setReponseKira] = useState('');
   const [erreur, setErreur] = useState(null);
-  const [kiraIconActive, setKiraIconActive] = useState('etoile');
+  const [kiraIconActive, setKiraIconActive] = useState('embleme');
   const [modeEco, setModeEco] = useState(false);
   const arreterEcoute = useRef(null);
   const pulseAnim = useRef(new Animated.Value(1)).current;

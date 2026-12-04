@@ -159,6 +159,7 @@ export async function setActualitesProvidersActifs(liste) {
  * composant KiraIcon affiché partout dans l'app.
  */
 export const KIRA_ICONS = [
+  { id: 'embleme', nom: 'Emblème Kira', emoji: '✦', animation: 'embleme' }, // LOT 101 — le vrai logo K, animé
   { id: 'etoile', nom: 'Étoile', emoji: '🌟', animation: 'pulse' },
   { id: 'spirale', nom: 'Spirale', emoji: '🌀', animation: 'rotate' },
   { id: 'orbe', nom: 'Orbe électrique', emoji: '🔮', animation: 'pulse-glow' },
@@ -171,12 +172,17 @@ export const KIRA_ICONS = [
 
 export async function getActiveKiraIcon() {
   const prefs = await getData('prefs');
-  return prefs?.kiraIconActive || 'etoile';
+  const choix = prefs?.kiraIconActive;
+  // LOT 101 — l'emblème devient l'icône par défaut. Pour ceux qui avaient encore
+  // l'étoile d'origine (jamais choisie à la main), on passe à l'emblème ; un
+  // choix manuel ultérieur (setActiveKiraIcon) est toujours respecté.
+  if (!prefs?.kiraIconChoisieManuellement && (!choix || choix === 'etoile')) return 'embleme';
+  return choix || 'embleme';
 }
 
 export async function setActiveKiraIcon(iconId) {
   const prefs = (await getData('prefs')) || {};
-  await setData('prefs', { ...prefs, kiraIconActive: iconId });
+  await setData('prefs', { ...prefs, kiraIconActive: iconId, kiraIconChoisieManuellement: true });
 }
 
 /**

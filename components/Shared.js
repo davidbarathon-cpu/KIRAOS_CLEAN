@@ -155,7 +155,7 @@ export function ModuleCard({ icon, label, desc, color, onPress, onLongPress, epi
 // dans les Paramètres (étoile, spirale, orbe électrique...) au lieu d'une
 // étoile fixe codée en dur.
 export function KiraFAB({ onPress, color = PALETTE.purple, kiraState }) {
-  const [iconId, setIconId] = useState('etoile');
+  const [iconId, setIconId] = useState('embleme');
   const [modeEco, setModeEco] = useState(false);
   const pulse = useRef(new Animated.Value(0)).current;
 
@@ -210,7 +210,7 @@ export function KiraFAB({ onPress, color = PALETTE.purple, kiraState }) {
 // cohérente de Kira partout dans l'app (demande explicite : "la retrouver
 // sur toutes les pages").
 export function KiraHeaderIcon({ size = 30, color = PALETTE.purple, onPress, kiraState }) {
-  const [iconId, setIconId] = useState('etoile');
+  const [iconId, setIconId] = useState('embleme');
   const [modeEco, setModeEco] = useState(false);
 
   useEffect(() => {

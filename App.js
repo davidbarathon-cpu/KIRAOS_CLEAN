@@ -38,6 +38,7 @@ import TraductionScreen from './screens/TraductionScreen';
 
 import { getGeoKiraActif, demarrerGeoKira } from './utils/geoKira'; // LOT 54
 import { demanderPermissionNotifications, resynchroniserNotificationsKira } from './utils/notifications'; // LOT 97
+import { verifierAuDemarrage } from './utils/miseAJour'; // LOT 102
 import { getData, initStorage } from './utils/storage';
 import { sauvegarderAutomatiquementSiNecessaire } from './utils/dataBackup'; // LOT 87
 import { getTheme, THEMES } from './utils/theme';
@@ -127,6 +128,8 @@ export default function App() {
       });
 
       setReady(true);
+      // LOT 102 — mises à jour en ligne : vérification silencieuse quelques secondes après l'ouverture
+      setTimeout(() => { verifierAuDemarrage().catch(() => {}); }, 4000);
     })();
   }, []);
 

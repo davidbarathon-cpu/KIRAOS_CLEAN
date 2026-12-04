@@ -37,7 +37,7 @@ import SanteScreen from './screens/SanteScreen';
 import TraductionScreen from './screens/TraductionScreen';
 
 import { getGeoKiraActif, demarrerGeoKira } from './utils/geoKira'; // LOT 54
-import { demanderPermissionNotifications } from './utils/notifications';
+import { demanderPermissionNotifications, resynchroniserNotificationsKira } from './utils/notifications'; // LOT 97
 import { getData, initStorage } from './utils/storage';
 import { sauvegarderAutomatiquementSiNecessaire } from './utils/dataBackup'; // LOT 87
 import { getTheme, THEMES } from './utils/theme';
@@ -114,6 +114,10 @@ export default function App() {
       // même quand l'utilisateur avait choisi un autre thème.
       const prefs = await getData('prefs');
       if (prefs?.theme) setThemeActif(getTheme(prefs.theme));
+      // LOT 97 — nettoie les anciennes notifications en double/orphelines
+      // (ex. « Comment s'est passée ta journée ? » à 4h du matin) puis
+      // reprogramme uniquement celles activées dans les réglages.
+      resynchroniserNotificationsKira(prefs || {}).catch(() => {});
 
       // LOT 54 — Relance la surveillance Géo-Kira si elle était déjà active
       // (Android arrête parfois les tâches en arrière-plan après un redémarrage

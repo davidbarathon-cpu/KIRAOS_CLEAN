@@ -552,7 +552,7 @@ export default function ParametresScreen({ navigation }) {
             ))}
           </View>
           <SectionLabel style={{ marginTop: 18 }}>Options visuelles</SectionLabel>
-          {[['Animations météo (pluie, givre...)', 'weatherFx'], ['Fond aurore animé (accueil)', 'fondAnime'], ['Effet verre & lueurs colorées', 'effetsVerre'], ['Apparition animée des cartes', 'apparitionAnimee'], ['Anneaux de stats rapides', 'quickStats'], ['Dicton du jour', 'dicton']].map(([label, key]) => (
+          {[['Animations météo (pluie, givre...)', 'weatherFx'], ['Anneaux de stats rapides', 'quickStats'], ['Dicton du jour', 'dicton']].map(([label, key]) => (
             <View key={key} style={styles.toggleRow}>
               <Text style={styles.toggleLabel}>{label}</Text>
               <Toggle value={prefs[key] !== false} onChange={v => updatePref(key, v)} color={accent} />

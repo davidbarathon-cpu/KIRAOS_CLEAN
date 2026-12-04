@@ -1822,3 +1822,10 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - Paramètres → Apparence : 3 nouveaux interrupteurs. JS pur, pas de rebuild.
 - Non testé sur appareil au moment de la livraison : à valider visuellement (perf du fond animé sur le téléphone de David).
 - Idées suivantes : appliquer GlassCard/Aurora aux écrans de modules (Cuisine, Santé, Domotique...), thème clair, animations d'ouverture d'écran.
+
+## LOT 99 — Anti-écran-blanc Paramètres (04/12/2026)
+- Symptôme : Paramètres → Notifs = écran blanc, redémarrage obligatoire (après lots 97/98).
+- Cause probable : `NOTIFS_KIRA` (déplacé dans utils/notifications.js au lot 97) indéfini si ce fichier n'est pas à jour sur l'appareil → `.map` sur undefined. Non confirmé tant que David n'a pas vérifié.
+- components/ErreurBoundary.js : affiche le message d'erreur + « Réessayer » au lieu d'un écran blanc ; réinitialisé au changement d'onglet.
+- ParametresScreen : contenu de chaque onglet enveloppé ; garde-fous si notifications.js est ancien (message orange, pas de crash).
+- À généraliser : envelopper aussi les autres écrans (App.js) avec ErreurBoundary.

@@ -155,6 +155,28 @@ export async function listerNotificationsProgrammees() {
 
 const CLE_STOCKAGE = 'notif_ids';
 
+// LOT 97 — file d'attente : exécute les reprogrammations l'une après l'autre.
+let fileAttente = Promise.resolve();
+function enFile(tache) {
+  const resultat = fileAttente.then(tache, tache);
+  fileAttente = resultat.catch(() => {});
+  return resultat;
+}
+
+/** Annule toute notification programmée dont data.cle correspond. */
+async function annulerOrphelinesParCle(cle) {
+  try {
+    const toutes = await Notifications.getAllScheduledNotificationsAsync();
+    for (const n of toutes) {
+      if (n?.content?.data?.cle === cle) {
+        await Notifications.cancelScheduledNotificationAsync(n.identifier);
+      }
+    }
+  } catch (e) {
+    // silencieux : le filet de sécurité ne doit jamais bloquer l'app
+  }
+}
+
 async function getIdsStockes() {
   return (await getData(CLE_STOCKAGE)) || {};
 }
@@ -169,13 +191,18 @@ async function setIdStocke(cle, valeur) {
  * précédente (identifiée par "cle", ex: "resume_matinal", "alarme_3").
  */
 export async function reprogrammerQuotidienne(cle, titre, corps, heure, minute, donnees = {}) {
-  const ids = await getIdsStockes();
-  if (ids[cle]) {
-    await annulerNotifications(ids[cle]);
-  }
-  const nouvelId = await programmerNotificationQuotidienne(titre, corps, heure, minute, donnees);
-  await setIdStocke(cle, nouvelId);
-  return nouvelId;
+  // LOT 97 — les appels sont mis en file (un seul à la fois) pour éviter
+  // que deux reprogrammations simultanées laissent une notification en trop.
+  return enFile(async () => {
+    const ids = await getIdsStockes();
+    if (ids[cle]) {
+      await annulerNotifications(ids[cle]);
+    }
+    await annulerOrphelinesParCle(cle);
+    const nouvelId = await programmerNotificationQuotidienne(titre, corps, heure, minute, { ...donnees, cle });
+    await setIdStocke(cle, nouvelId);
+    return nouvelId;
+  });
 }
 
 /**
@@ -183,13 +210,16 @@ export async function reprogrammerQuotidienne(cle, titre, corps, heure, minute, 
  * l'éventuel groupe de notifications précédent.
  */
 export async function reprogrammerAlarmeJoursSemaine(cle, titre, corps, heure, minute, joursActifs, donnees = {}) {
-  const ids = await getIdsStockes();
-  if (ids[cle]) {
-    await annulerNotifications(ids[cle]);
-  }
-  const nouveauxIds = await programmerAlarmeJoursSemaine(titre, corps, heure, minute, joursActifs, donnees);
-  await setIdStocke(cle, nouveauxIds);
-  return nouveauxIds;
+  return enFile(async () => {
+    const ids = await getIdsStockes();
+    if (ids[cle]) {
+      await annulerNotifications(ids[cle]);
+    }
+    await annulerOrphelinesParCle(cle);
+    const nouveauxIds = await programmerAlarmeJoursSemaine(titre, corps, heure, minute, joursActifs, { ...donnees, cle });
+    await setIdStocke(cle, nouveauxIds);
+    return nouveauxIds;
+  });
 }
 
 /**
@@ -203,4 +233,69 @@ export async function annulerParCle(cle) {
     delete tout[cle];
     await setData(CLE_STOCKAGE, tout);
   }
+  // LOT 97 — filet de sécurité : annule AUSSI toute notification programmée
+  // portant cette clé, même si son identifiant n'a pas été mémorisé
+  // (notifications « orphelines » créées par l'ancien champ Heure).
+  await annulerOrphelinesParCle(cle);
+}
+
+// ═══════════════════════════════════════════
+//  LOT 97 — NOTIFICATIONS KIRA (config partagée) + NETTOYAGE
+// ═══════════════════════════════════════════
+
+export const NOTIFS_KIRA = [
+  { key: 'nResume', label: 'Résumé matinal de Kira', titre: '🌟 Bonjour !', corps: 'Ton résumé du jour est prêt — découvre ton planning, la météo et tes objectifs.', heureDefaut: '07:00' },
+  { key: 'nGuitare', label: 'Rappel guitare & chant', titre: "🎸 C'est l'heure de jouer !", corps: "Ta session guitare & chant t'attend. Quelques minutes suffisent pour progresser.", heureDefaut: '17:00' },
+  { key: 'nEau', label: 'Rappel hydratation', titre: '💧 Pense à boire !', corps: 'Un petit rappel de Kira pour rester bien hydraté(e).', heureDefaut: '15:00' },
+  { key: 'nMed', label: 'Rappel méditation', titre: '🧘 Moment pour toi', corps: 'Quelques minutes de méditation pour relâcher la pression.', heureDefaut: '20:00' },
+  { key: 'nCoach', label: 'Check-in bien-être (soir)', titre: "🌙 Comment s'est passée ta journée ?", corps: 'Kira est là pour faire le point avec toi avant la nuit.', heureDefaut: '21:30' },
+];
+
+/** Accepte « 7:5 », « 07:05 », « 7h05 », « 21.30 » → renvoie « 07:05 », ou null si invalide. */
+export function normaliserHeure(texte) {
+  const m = String(texte || '').trim().match(/^(\d{1,2})\s*[:hH.]\s*(\d{1,2})$/);
+  if (!m) return null;
+  const h = Number(m[1]);
+  const mn = Number(m[2]);
+  if (h > 23 || mn > 59) return null;
+  return `${String(h).padStart(2, '0')}:${String(mn).padStart(2, '0')}`;
+}
+
+/**
+ * Supprime TOUTES les notifications Kira « rappels » (y compris les
+ * orphelines de l'ancienne version, reconnues par leur titre) puis
+ * reprogramme exactement celles qui sont activées dans les réglages,
+ * une seule fois chacune. Appelée à chaque démarrage : sans danger.
+ * Les alarmes du module Réveil ne sont pas touchées.
+ * Retourne le nombre de notifications programmées après nettoyage.
+ */
+export async function resynchroniserNotificationsKira(prefs = {}) {
+  return enFile(async () => {
+    const cles = NOTIFS_KIRA.map(n => n.key);
+    const titres = NOTIFS_KIRA.map(n => n.titre);
+    const toutes = await Notifications.getAllScheduledNotificationsAsync();
+    for (const n of toutes) {
+      const c = n?.content?.data?.cle;
+      if (cles.includes(c) || titres.includes(n?.content?.title)) {
+        await Notifications.cancelScheduledNotificationAsync(n.identifier);
+      }
+    }
+    const ids = await getIdsStockes();
+    cles.forEach(c => delete ids[c]);
+    await setData(CLE_STOCKAGE, ids);
+
+    const { status } = await Notifications.getPermissionsAsync();
+    if (status === 'granted') {
+      for (const cfg of NOTIFS_KIRA) {
+        if (prefs[cfg.key] !== true) continue; // désactivée = rien ne sera programmé
+        const heure = normaliserHeure(prefs[`${cfg.key}_heure`]) || cfg.heureDefaut;
+        const [h, m] = heure.split(':').map(Number);
+        const id = await programmerNotificationQuotidienne(cfg.titre, cfg.corps, h, m, { cle: cfg.key });
+        ids[cfg.key] = id;
+      }
+      await setData(CLE_STOCKAGE, ids);
+    }
+    const apres = await Notifications.getAllScheduledNotificationsAsync();
+    return apres.length;
+  });
 }

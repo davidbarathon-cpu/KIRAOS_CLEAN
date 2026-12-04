@@ -87,7 +87,8 @@
             "compileSdkVersion": 36,
             "targetSdkVersion": 36,
             "minSdkVersion": 34,
-            "gradleVersion": "8.7"
+            "gradleVersion": "8.7",
+            "usesCleartextTraffic": true
           }
         }
       ],

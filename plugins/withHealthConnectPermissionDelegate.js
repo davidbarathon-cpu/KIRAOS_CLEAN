@@ -72,7 +72,14 @@ const withHealthConnectPermissionDelegate = config => {
     const regexApresSuper = /(override fun onCreate\(savedInstanceState: Bundle\?\)\s*\{\s*\n\s*super\.onCreate\([^)]*\)\s*\n)/;
     const regexOuvertureOnCreate = /(override fun onCreate\(savedInstanceState: Bundle\?\)\s*\{\s*\n)/;
 
-    if (regexApresSuper.test(contents)) {
+    // LOT 100 — le modèle Expo SDK 56 met des commentaires et setTheme(...) AVANT
+    // super.onCreate(null) : l'ancien motif ne le trouvait pas. Ce motif-ci cherche
+    // simplement la ligne super.onCreate(...) où qu'elle soit dans le fichier.
+    const regexLigneSuper = /^([ \t]*super\.onCreate\([^)]*\)[ \t]*;?[ \t]*\r?\n)/m;
+
+    if (regexLigneSuper.test(contents)) {
+      contents = contents.replace(regexLigneSuper, `$1    ${APPEL_DELEGATE}\n`);
+    } else if (regexApresSuper.test(contents)) {
       contents = contents.replace(regexApresSuper, `$1    ${APPEL_DELEGATE}\n`);
     } else if (regexOuvertureOnCreate.test(contents)) {
       console.warn(

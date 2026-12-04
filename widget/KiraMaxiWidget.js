@@ -81,6 +81,12 @@ export function KiraMaxiWidget({ data }) {
   const s = d.sante || {};
   const meteo = d.meteo || {};
 
+  // LOT 108 — une salutation à la place de la grosse horloge : un widget Android
+  // ne peut pas se redessiner chaque minute (minimum 30 min), l'heure aurait du retard.
+  const h = parseInt(String(d.heure || '12').slice(0, 2), 10);
+  const mot = h >= 5 && h < 12 ? 'Bonjour' : h >= 12 && h < 18 ? 'Bon après-midi' : h >= 18 && h < 22 ? 'Bonsoir' : 'Bonne nuit';
+  const salutation = d.prenom ? `${mot} ${d.prenom}` : mot;
+
   return (
     <FlexWidget
       clickAction="OPEN_APP"
@@ -112,18 +118,20 @@ export function KiraMaxiWidget({ data }) {
               <TextWidget text={`KIRA OS · ${kLabel}`} style={{ fontSize: 10, color: '#ffffff', fontWeight: 'bold', letterSpacing: 1 }} />
             </FlexWidget>
             <TextWidget
-              text={d.heure || '--:--'}
+              text={salutation}
+              maxLines={2}
               style={{
-                fontSize: 44,
+                fontSize: 23,
                 color: '#ffffff',
                 fontWeight: 'bold',
-                marginTop: 4,
+                marginTop: 6,
                 textShadowColor: kColor,
                 textShadowRadius: 14,
                 textShadowOffset: { width: 0, height: 0 },
               }}
             />
-            <TextWidget text={d.date || ''} style={{ fontSize: 12, color: C.muted }} />
+            <TextWidget text={d.date || ''} style={{ fontSize: 13, color: C.white, marginTop: 2 }} />
+            <TextWidget text={`actualisé à ${d.heure || '--:--'}`} style={{ fontSize: 10, color: C.faint, marginTop: 2 }} />
           </FlexWidget>
 
           <FlexWidget

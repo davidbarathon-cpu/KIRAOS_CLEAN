@@ -1883,3 +1883,10 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - app.json inchangé (taille 5×5 toujours) → livré en OTA ; le widget se redessine à la prochaine mise à jour (≤ 30 min) ou en le redimensionnant / le retirant puis le remettant.
 - Non testé sur appareil (rendu RemoteViews impossible à prévisualiser côté Claude).
 - À venir si besoin : widget paramétrable (blocs, couleurs) depuis l'appli.
+
+## LOT 108 — 🟢 En ligne — Widget : salutation à la place de l'horloge (04/12/2026)
+- Constat (capture de David) : l'heure du widget retardait (18:34 vs 18:37). Cause : Android ne permet pas de redessiner un widget chaque minute (updatePeriodMillis ≥ 30 min) et react-native-android-widget n'a pas de TextClock.
+- Choix de David : salutation en grand (« Bonjour/Bon après-midi/Bonsoir/Bonne nuit [prénom] »), date, et petit « actualisé à HH:MM ».
+- utils/widgetUpdater.js : snapshot enrichi de `prenom` (profil.prenom || nom). widget/KiraMaxiWidget.js : salutation calculée depuis d.heure.
+- Lot 107 validé visuellement par David (capture) : rendu OK.
+- Piste si besoin d'une vraie heure : widget horloge natif (build) ou rafraîchissement périodique en arrière-plan (batterie).

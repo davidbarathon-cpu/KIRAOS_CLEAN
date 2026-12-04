@@ -70,6 +70,7 @@ export async function getKiraWidgetSnapshot() {
   const prochainObjectif = premierObjectifEnCours ? { titre: premierObjectifEnCours.titre, progres: premierObjectifEnCours.progres } : null;
 
   return {
+    prenom: (p.prenom || p.nom || '').toString().slice(0, 20), // LOT 108
     heure,
     date,
     kiraState,

@@ -1855,3 +1855,12 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - Nouveau components/FondModule.js (AuroraBackground intensité 0.55, couleurs thème + heure, respecte fondAnime/effetsVerre).
 - Inséré en 1er enfant de la vue racine de 25 écrans (hors Paramètres et Accueil).
 - Premier lot livré uniquement par `eas update` (canal preview, runtime 1.1.0).
+
+## LOT 104 — 🟢 Publication automatique des mises à jour en ligne (04/12/2026)
+- Lots 102-103 validés : canal EAS `preview` existe (runtime 1.0.0 ancien) ; build 1.1.0 reçoit les mises à jour ; fond aurore des modules visible.
+- Inspiré du projet Piano Kawai ES-520 (GitHub compile/publie, l'appli se met à jour seule). Claude a maintenant un accès en écriture au dépôt (add_repo push) et pousse les lots directement sur `main`.
+- .github/workflows/mise-a-jour-en-ligne.yml : sur push `main` (hors *.md et android/) ou lancement manuel → npm install --legacy-peer-deps → `eas update --branch preview --environment preview`. Secret GitHub `EXPO_TOKEN` (jeton Expo de bdadoo) créé par David.
+- Piège : `overrides` de package.json (`$@expo/browser-polyfill`) fait échouer npm sur GitHub → supprimé dans la copie temporaire du workflow (package.json du projet inchangé).
+- Validé : exécution verte (1 min 55) ; mise à jour reçue sur le téléphone.
+- GUIDE_PUBLICATION_AUTO.md ajouté. Avant tout `git push` local : `git pull` (le dépôt change aussi côté Claude).
+- Reste 🔴 sur PC : build natif (module natif, permission, app.json, plugins). Option future : compilation APK sur GitHub + bandeau « Installer » dans l'appli (comme Piano Orchestra) — nécessite la même clé de signature.

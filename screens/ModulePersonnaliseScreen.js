@@ -31,6 +31,7 @@ import {
 import { getTheme } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreLeger } from '../components/VerreView'; // LOT 106
 import { VerreView } from '../components/VerreView'; // LOT 105
 
 /**
@@ -159,7 +160,7 @@ export default function ModulePersonnaliseScreen({ navigation, route }) {
         {items.map(item => {
           const estCoche = champCheckbox ? !!item[champCheckbox.id] : false;
           return (
-            <View
+            <VerreLeger
               key={item.id}
               style={[
                 styles.itemRow,
@@ -192,7 +193,7 @@ export default function ModulePersonnaliseScreen({ navigation, route }) {
               <TouchableOpacity onPress={() => removeItem(item.id)}>
                 <Text style={styles.removeBtn}>×</Text>
               </TouchableOpacity>
-            </View>
+            </VerreLeger>
           );
         })}
 

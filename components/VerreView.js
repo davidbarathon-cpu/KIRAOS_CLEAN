@@ -85,3 +85,17 @@ export function VerreView({ style, children, ...reste }) {
     </View>
   );
 }
+
+// LOT 106 — version légère pour les lignes de liste (beaucoup d'éléments) :
+// pas de SVG, juste un fond un peu plus lumineux et un liseré brillant en haut.
+export function VerreLeger({ style, children, ...reste }) {
+  const actif = getVerreActif();
+  return (
+    <View
+      {...reste}
+      style={actif ? [style, { backgroundColor: 'rgba(139,135,255,0.09)', borderTopColor: 'rgba(255,255,255,0.22)', borderTopWidth: 1 }] : style}
+    >
+      {children}
+    </View>
+  );
+}

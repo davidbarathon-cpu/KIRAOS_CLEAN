@@ -72,6 +72,8 @@ import {
 import { exporterDonneesJSON, getDateDerniereSauvegardeAuto, importerDonneesJSON } from '../utils/dataBackup'; // LOT 58 / LOT 74 / LOT 87
 import { getData, resetAllData, setData } from '../utils/storage';
 import { getTheme, PALETTE, THEMES } from '../utils/theme';
+import { FondModule } from '../components/FondModule'; // LOT 106
+import { VerreView } from '../components/VerreView'; // LOT 106
 import ErreurBoundary from '../components/ErreurBoundary'; // LOT 99
 import { infosMiseAJour, redemarrerApplication, verifierEtTelecharger } from '../utils/miseAJour'; // LOT 102
 
@@ -585,7 +587,7 @@ export default function ParametresScreen({ navigation }) {
             </View>
           ))}
 
-          <View style={[styles.notifCard, { borderColor: prefs.modeEco ? PALETTE.green + '35' : 'rgba(255,255,255,0.06)', marginTop: 14 }]}>
+          <VerreView style={[styles.notifCard, { borderColor: prefs.modeEco ? PALETTE.green + '35' : 'rgba(255,255,255,0.06)', marginTop: 14 }]}>
             <View style={styles.notifCardHeader}>
               <Text style={styles.toggleLabel}>🔋 Mode Économie de batterie</Text>
               <Toggle value={!!prefs.modeEco} onChange={v => updatePref('modeEco', v)} color={accent} />
@@ -595,7 +597,7 @@ export default function ParametresScreen({ navigation }) {
               météo à l'écran, partout dans l'app. Kira reste entièrement fonctionnelle — seul
               le superflu visuel est désactivé pour économiser de la batterie.
             </Text>
-          </View>
+          </VerreView>
 
           {Platform.OS === 'android' && (
             <View style={{ marginTop: 20 }}>
@@ -719,7 +721,7 @@ export default function ParametresScreen({ navigation }) {
 
           {/* ── Météo (fournisseur unique, clé simple) ── */}
           <SectionLabel style={{ marginTop: 18 }}>⛅ Météo en direct</SectionLabel>
-          <View style={[styles.providerCard, { borderColor: apiKeys.openweathermap ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
+          <VerreView style={[styles.providerCard, { borderColor: apiKeys.openweathermap ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
             <View style={styles.providerHeader}>
               <Text style={{ fontSize: 20 }}>{WEATHER_PROVIDER.icon}</Text>
               <View style={{ flex: 1 }}>
@@ -748,11 +750,11 @@ export default function ParametresScreen({ navigation }) {
             <TouchableOpacity onPress={() => ouvrirLien(WEATHER_PROVIDER.lienCreationCle)}>
               <Text style={[styles.lienCreation, { color: accent }]}>🔗 Créer une clé gratuite sur {WEATHER_PROVIDER.nom} →</Text>
             </TouchableOpacity>
-          </View>
+          </VerreView>
 
           {/* ── Picovoice : mot de réveil "Kira" (lot 43) ── */}
           <SectionLabel style={{ marginTop: 18 }}>🌟 Écoute permanente de Kira</SectionLabel>
-          <View style={[styles.providerCard, { borderColor: apiKeys.picovoice ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
+          <VerreView style={[styles.providerCard, { borderColor: apiKeys.picovoice ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
             <View style={styles.providerHeader}>
               <Text style={{ fontSize: 20 }}>{PICOVOICE_PROVIDER.icon}</Text>
               <View style={{ flex: 1 }}>
@@ -785,7 +787,7 @@ export default function ParametresScreen({ navigation }) {
             <TouchableOpacity onPress={() => ouvrirLien(PICOVOICE_PROVIDER.lienCreationCle)}>
               <Text style={[styles.lienCreation, { color: accent }]}>🔗 Créer un compte gratuit sur Picovoice Console →</Text>
             </TouchableOpacity>
-          </View>
+          </VerreView>
 
           {/* ── Traduction : PLUSIEURS fournisseurs possibles, un seul ACTIF à la fois ── */}
           <SectionLabel style={{ marginTop: 18 }}>🌍 Traduction — choisis ton fournisseur actif</SectionLabel>
@@ -797,7 +799,7 @@ export default function ParametresScreen({ navigation }) {
             const aUneCle = !provider.necessiteCle || !!apiKeys[provider.id];
             const estActif = traductionProviderActif === provider.id;
             return (
-              <View key={provider.id} style={[styles.providerCard, { borderColor: estActif ? accent + '50' : aUneCle ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
+              <VerreView key={provider.id} style={[styles.providerCard, { borderColor: estActif ? accent + '50' : aUneCle ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
                 <View style={styles.providerHeader}>
                   <Text style={{ fontSize: 20 }}>{provider.icon}</Text>
                   <View style={{ flex: 1 }}>
@@ -837,7 +839,7 @@ export default function ParametresScreen({ navigation }) {
                     <Text style={[styles.lienCreation, { color: accent }]}>🔗 Créer une clé sur {provider.nom} →</Text>
                   </TouchableOpacity>
                 )}
-              </View>
+              </VerreView>
             );
           })}
 
@@ -850,7 +852,7 @@ export default function ParametresScreen({ navigation }) {
             const aUneCle = !!apiKeys[provider.id];
             const estActif = actualitesProvidersActifs.includes(provider.id);
             return (
-              <View key={provider.id} style={[styles.providerCard, { borderColor: estActif && aUneCle ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
+              <VerreView key={provider.id} style={[styles.providerCard, { borderColor: estActif && aUneCle ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
                 <View style={styles.providerHeader}>
                   <Text style={{ fontSize: 20 }}>{provider.icon}</Text>
                   <View style={{ flex: 1 }}>
@@ -879,13 +881,13 @@ export default function ParametresScreen({ navigation }) {
                 <TouchableOpacity onPress={() => ouvrirLien(provider.lienCreationCle)}>
                   <Text style={[styles.lienCreation, { color: accent }]}>🔗 Créer une clé gratuite sur {provider.nom} →</Text>
                 </TouchableOpacity>
-              </View>
+              </VerreView>
             );
           })}
 
           {/* ── Google Agenda (OAuth — configuration différente des autres) ── */}
           <SectionLabel style={{ marginTop: 18 }}>📅 Google Agenda</SectionLabel>
-          <View style={[styles.providerCard, { borderColor: googleClientId ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
+          <VerreView style={[styles.providerCard, { borderColor: googleClientId ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
             <View style={styles.providerHeader}>
               <Text style={{ fontSize: 20 }}>📅</Text>
               <View style={{ flex: 1 }}>
@@ -928,11 +930,11 @@ export default function ParametresScreen({ navigation }) {
             <TouchableOpacity onPress={() => ouvrirLien('https://console.cloud.google.com/')}>
               <Text style={[styles.lienCreation, { color: accent }]}>🔗 Ouvrir Google Cloud Console →</Text>
             </TouchableOpacity>
-          </View>
+          </VerreView>
 
           {/* ── Health Connect (lot 45 — pas de clé, juste une autorisation système) ── */}
           <SectionLabel style={{ marginTop: 18 }}>🏃 Health Connect / Santé Connect (Fitbit, Garmin, Renpho...)</SectionLabel>
-          <View style={[styles.providerCard, { borderColor: hcConnecte ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
+          <VerreView style={[styles.providerCard, { borderColor: hcConnecte ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
             <View style={styles.providerHeader}>
               <Text style={{ fontSize: 20 }}>🏃</Text>
               <View style={{ flex: 1 }}>
@@ -990,11 +992,11 @@ export default function ParametresScreen({ navigation }) {
               toujours cette option — si elle est absente dans les réglages de ton app, il n'y a
               malheureusement pas de solution de contournement simple de notre côté.
             </Text>
-          </View>
+          </VerreView>
 
           {/* ── Resend (envoi d'email — clé simple comme météo/traduction/actu) ── */}
           <SectionLabel style={{ marginTop: 18 }}>📧 Envoi d'email (PDF)</SectionLabel>
-          <View style={[styles.providerCard, { borderColor: apiKeys.resend ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
+          <VerreView style={[styles.providerCard, { borderColor: apiKeys.resend ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
             <View style={styles.providerHeader}>
               <Text style={{ fontSize: 20 }}>📧</Text>
               <View style={{ flex: 1 }}>
@@ -1033,11 +1035,11 @@ export default function ParametresScreen({ navigation }) {
             <TouchableOpacity onPress={() => ouvrirLien('https://resend.com/signup')}>
               <Text style={[styles.lienCreation, { color: accent }]}>🔗 Créer une clé gratuite sur Resend →</Text>
             </TouchableOpacity>
-          </View>
+          </VerreView>
 
           {/* ── Philips Hue (appariement local, différent d'une clé API classique) ── */}
           <SectionLabel style={{ marginTop: 18 }}>💡 Philips Hue (Domotique)</SectionLabel>
-          <View style={[styles.providerCard, { borderColor: hueConnecte ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
+          <VerreView style={[styles.providerCard, { borderColor: hueConnecte ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
             <View style={styles.providerHeader}>
               <Text style={{ fontSize: 20 }}>💡</Text>
               <View style={{ flex: 1 }}>
@@ -1079,11 +1081,11 @@ export default function ParametresScreen({ navigation }) {
               (Réglages → Bridge Hue), ou via https://discovery.meethue.com/ depuis un
               navigateur connecté au même Wi-Fi.
             </Text>
-          </View>
+          </VerreView>
 
           {/* ── Tuya / Smart Life (lot 46 — API cloud, 3 identifiants) ── */}
           <SectionLabel style={{ marginTop: 18 }}>🔵 Tuya / Smart Life (Domotique)</SectionLabel>
-          <View style={[styles.providerCard, { borderColor: tuyaConfigure ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
+          <VerreView style={[styles.providerCard, { borderColor: tuyaConfigure ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
             <View style={styles.providerHeader}>
               <Text style={{ fontSize: 20 }}>🔵</Text>
               <View style={{ flex: 1 }}>
@@ -1139,11 +1141,11 @@ export default function ParametresScreen({ navigation }) {
               💡 Une fois enregistré ici, active le driver "Tuya / Smart Life" dans le module
               Domotique (section "Écosystèmes disponibles") pour voir apparaître tes appareils.
             </Text>
-          </View>
+          </VerreView>
 
           {/* ── Home Assistant (lot 80 — pont universel, 2 URLs + jeton) ── */}
           <SectionLabel style={{ marginTop: 18 }}>🏠 Home Assistant (Domotique)</SectionLabel>
-          <View style={[styles.providerCard, { borderColor: haConfigure ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
+          <VerreView style={[styles.providerCard, { borderColor: haConfigure ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
             <View style={styles.providerHeader}>
               <Text style={{ fontSize: 20 }}>🏠</Text>
               <View style={{ flex: 1 }}>
@@ -1212,7 +1214,7 @@ export default function ParametresScreen({ navigation }) {
               Une fois enregistré ici, active le driver "Home Assistant" dans le module
               Domotique pour voir apparaître tes appareils.
             </Text>
-          </View>
+          </VerreView>
 
           {/* IA pour Kira */}
           <SectionLabel style={{ marginTop: 22 }}>🌟 Cerveau de Kira (IA)</SectionLabel>
@@ -1225,7 +1227,7 @@ export default function ParametresScreen({ navigation }) {
             const aUneCle = !!apiKeys[provider.id];
             const estActif = providerActif === provider.id;
             return (
-              <View key={provider.id} style={[styles.providerCard, { borderColor: estActif ? accent + '50' : aUneCle ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
+              <VerreView key={provider.id} style={[styles.providerCard, { borderColor: estActif ? accent + '50' : aUneCle ? PALETTE.green + '35' : 'rgba(255,255,255,0.07)' }]}>
                 <View style={styles.providerHeader}>
                   <Text style={{ fontSize: 20 }}>{provider.icon}</Text>
                   <View style={{ flex: 1 }}>
@@ -1288,7 +1290,7 @@ export default function ParametresScreen({ navigation }) {
                     🔗 Créer une clé {provider.gratuit ? 'gratuite' : ''} sur {provider.nom} →
                   </Text>
                 </TouchableOpacity>
-              </View>
+              </VerreView>
             );
           })}
 
@@ -1409,7 +1411,7 @@ export default function ParametresScreen({ navigation }) {
           ))}
 
           {/* ── Écoute permanente du mot "Kira" (lot 43) ── */}
-          <View style={[styles.notifCard, { borderColor: ecouteActive ? PALETTE.green + '35' : 'rgba(255,255,255,0.06)', marginTop: 4 }]}>
+          <VerreView style={[styles.notifCard, { borderColor: ecouteActive ? PALETTE.green + '35' : 'rgba(255,255,255,0.06)', marginTop: 4 }]}>
             <View style={styles.notifCardHeader}>
               <Text style={styles.toggleLabel}>Écoute du nom "Kira" (mains libres)</Text>
               {ecouteChargement ? (
@@ -1459,7 +1461,7 @@ export default function ParametresScreen({ navigation }) {
               l'ouverture directe de l'app — une notification apparaît alors à la place, il
               suffit de taper dessus.
             </Text>
-          </View>
+          </VerreView>
 
           {/* ── Géo-Kira : notification d'arrivée à la maison (lot 54) ── */}
           <SectionLabel style={{ marginTop: 18 }}>📍 Géo-Kira — Arrivée à la maison</SectionLabel>
@@ -1500,7 +1502,7 @@ export default function ParametresScreen({ navigation }) {
             const estActif = prefs[notif.key] === true;
             const heureActuelle = prefs[`${notif.key}_heure`] || notif.heureDefaut;
             return (
-              <View key={notif.key} style={[styles.notifCard, { borderColor: estActif ? accent + '30' : 'rgba(255,255,255,0.06)' }]}>
+              <VerreView key={notif.key} style={[styles.notifCard, { borderColor: estActif ? accent + '30' : 'rgba(255,255,255,0.06)' }]}>
                 <View style={styles.notifCardHeader}>
                   <Text style={styles.toggleLabel}>{notif.label}</Text>
                   <Toggle value={estActif} onChange={v => toggleNotifKira(notif, v)} color={accent} />
@@ -1521,7 +1523,7 @@ export default function ParametresScreen({ navigation }) {
                     <Text style={styles.activeRealTag}>🔔 Programmée</Text>
                   </View>
                 )}
-              </View>
+              </VerreView>
             );
           })}
 
@@ -1570,7 +1572,7 @@ export default function ParametresScreen({ navigation }) {
             <Text style={styles.dangerBtnText}>📥 Importer une sauvegarde</Text>
           </TouchableOpacity>
           {showImport && (
-            <View style={styles.importBox}>
+            <VerreView style={styles.importBox}>
               <Text style={styles.infoSmall}>
                 Choisis directement ton fichier .json exporté, ou colle son contenu ci-dessous.
               </Text>
@@ -1597,14 +1599,14 @@ export default function ParametresScreen({ navigation }) {
                   {importEnCours ? '⏳ Restauration...' : '⚠️ Restaurer cette sauvegarde'}
                 </Text>
               </TouchableOpacity>
-            </View>
+            </VerreView>
           )}
           {/* LOT 102 — Mises à jour en ligne */}
           <SectionLabel style={{ marginTop: 18 }}>Mises à jour de l'application</SectionLabel>
           {(() => {
             const info = infosMiseAJour();
             return (
-              <View style={[styles.notifCard, { borderColor: accent + '30' }]}>
+              <VerreView style={[styles.notifCard, { borderColor: accent + '30' }]}>
                 <Text style={styles.infoSmall}>
                   Kira peut recevoir de petites mises à jour par internet, sans réinstaller l'application.
                   Elle vérifie toute seule à l'ouverture ; tu peux aussi le faire à la main.
@@ -1616,7 +1618,7 @@ export default function ParametresScreen({ navigation }) {
                 <TouchableOpacity style={[styles.saveBtn, { backgroundColor: accent, marginTop: 10 }]} onPress={verifierMiseAJourManuel} disabled={majEnCours}>
                   <Text style={styles.saveBtnText}>{majEnCours ? '⏳ Recherche...' : '🔄 Rechercher une mise à jour'}</Text>
                 </TouchableOpacity>
-              </View>
+              </VerreView>
             );
           })()}
           <TouchableOpacity style={[styles.dangerBtn, { backgroundColor: 'rgba(255,101,132,0.12)', borderColor: 'rgba(255,101,132,0.3)' }]} onPress={confirmReset}>
@@ -1631,6 +1633,7 @@ export default function ParametresScreen({ navigation }) {
 
   return (
     <View style={[styles.root, { backgroundColor: theme.bg }]}>
+      <FondModule theme={{ ...theme, fondAnime: prefs.fondAnime !== false && !prefs.modeEco, effetsVerre: prefs.effetsVerre !== false }} />
       <View style={[styles.header, { borderColor: theme.border }]}>
         <BackButton onPress={() => navigation.goBack()} />
         <Text style={styles.headerTitle}>⚙️ Paramètres</Text>

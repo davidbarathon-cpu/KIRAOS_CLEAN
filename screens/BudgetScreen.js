@@ -14,6 +14,7 @@ import { BackButton, ProgressBar, SectionLabel } from '../components/Shared';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreLeger } from '../components/VerreView'; // LOT 106
 import { VerreView } from '../components/VerreView'; // LOT 105
 import { getData, setData } from '../utils/storage';
 
@@ -199,7 +200,7 @@ export default function BudgetScreen({ navigation }) {
           depensesDuMois.map(d => {
             const cat = CATEGORIES.find(c => c.id === d.categorie) || CATEGORIES[CATEGORIES.length - 1];
             return (
-              <View key={d.id} style={[styles.depenseRow, { borderColor: cat.couleur + '20' }]}>
+              <VerreLeger key={d.id} style={[styles.depenseRow, { borderColor: cat.couleur + '20' }]}>
                 <View style={[styles.depenseCatDot, { backgroundColor: cat.couleur }]} />
                 <View style={{ flex: 1 }}>
                   <Text style={styles.depenseDesc}>{d.description || cat.label}</Text>
@@ -209,7 +210,7 @@ export default function BudgetScreen({ navigation }) {
                 <TouchableOpacity onPress={() => supprimerDepense(d.id)} style={{ marginLeft: 8 }}>
                   <Text style={{ color: '#333344', fontSize: 16 }}>×</Text>
                 </TouchableOpacity>
-              </View>
+              </VerreLeger>
             );
           })
         )}

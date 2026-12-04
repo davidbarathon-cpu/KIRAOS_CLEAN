@@ -22,6 +22,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { VerreLeger } from '../components/VerreView'; // LOT 106
 import { VerreView } from '../components/VerreView'; // LOT 105
 
 const CATEGORIES = ['Épicerie', 'Viande', 'Légumes', 'Fruits', 'Laitiers', 'Boulangerie', 'Boissons', 'Hygiène'];
@@ -186,7 +187,7 @@ export default function CoursesScreen({ navigation }) {
 
         {/* Liste */}
         {items.map(item => (
-          <View
+          <VerreLeger
             key={item.id}
             style={[
               styles.itemRow,
@@ -217,7 +218,7 @@ export default function CoursesScreen({ navigation }) {
             <TouchableOpacity onPress={() => removeItem(item.id)}>
               <Text style={styles.removeBtn}>×</Text>
             </TouchableOpacity>
-          </View>
+          </VerreLeger>
         ))}
 
         {/* Formulaire d'ajout */}

@@ -1870,3 +1870,8 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - utils/verreEtat.js : drapeau « effets verre » posé par FondModule (theme.effetsVerre) ; désactivé → View normale comme avant.
 - Appliqué par script (parser Babel) aux cartes de 22 écrans : Cuisine, Courses, Santé, Agenda, Domotique, Guitare, Potager, Météo, Notes, Parking, Budget, etc. (≈60 cartes). Les lignes de liste (itemRow, depenseRow), la boîte de tablature et les zones en pointillés restent plates exprès (perf/lisibilité).
 - Livré directement par Claude sur `main` → GitHub publie l'OTA. Non testé sur appareil : à valider visuellement.
+
+## LOT 106 — 🟢 En ligne — Finitions design (04/12/2026)
+- Paramètres : fond aurore (FondModule, avec prefs → fondAnime/effetsVerre) + 16 cartes en verre (providerCard, notifCard, importBox → VerreView).
+- components/VerreView.js : nouvel export `VerreLeger` (sans SVG : fond légèrement lumineux + liseré brillant en haut) pour les lignes de liste ; appliqué à itemRow (Courses, ModulePersonnalise) et depenseRow (Budget).
+- Non testé sur appareil. Reste : thème clair, groupes de pièces, HA sensors, Agenda OAuth 400, APK GitHub.

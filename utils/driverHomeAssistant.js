@@ -89,7 +89,8 @@ async function appelApiHA(endpoint, options = {}) {
     if (!res.ok) throw new Error(`Home Assistant a répondu avec une erreur ${res.status}.`);
     // Les appels de service (POST /api/services/...) renvoient parfois un
     // tableau vide plutôt qu'un objet — .json() gère les deux sans problème.
-    const data = await res.json().catch(() => null);
+    // LOT 110 — certains appels (ex. /api/template) répondent en texte brut.
+    const data = options.texteBrut ? await res.text().catch(() => null) : await res.json().catch(() => null);
     return { data, erreur: null };
   } catch (e) {
     return {
@@ -114,6 +115,28 @@ const DOMAINES_GERES = {
   climate: { type: 'thermostat', serviceOn: 'turn_on', serviceOff: 'turn_off' },
 };
 
+/**
+ * LOT 110 — pièces (« zones » Home Assistant). Une seule requête modèle
+ * (/api/template) renvoie, pour chaque entité rattachée à une zone, la ligne
+ * « entity_id|Nom de la zone ». Si la requête échoue, on renvoie {} et
+ * l'écran affiche simplement les appareils sans regroupement.
+ */
+async function recupererPiecesHA() {
+  const modele = "{% for s in states %}{% set a = area_name(s.entity_id) %}{% if a %}{{ s.entity_id }}|{{ a }}\n{% endif %}{% endfor %}";
+  const { data, erreur } = await appelApiHA('/api/template', {
+    method: 'POST',
+    texteBrut: true,
+    body: JSON.stringify({ template: modele }),
+  });
+  const pieces = {};
+  if (erreur || typeof data !== 'string') return pieces;
+  data.split(/\r?\n/).forEach(ligne => {
+    const i = ligne.indexOf('|');
+    if (i > 0) pieces[ligne.slice(0, i).trim()] = ligne.slice(i + 1).trim();
+  });
+  return pieces;
+}
+
 function domaineDe(entityId) {
   return entityId.split('.')[0];
 }
@@ -131,7 +154,7 @@ export const driverHomeAssistant = {
   },
 
   async listerAppareils() {
-    const { data, erreur } = await appelApiHA('/api/states');
+    const [{ data, erreur }, pieces] = await Promise.all([appelApiHA('/api/states'), recupererPiecesHA()]);
     if (erreur || !Array.isArray(data)) return [];
 
     return data
@@ -161,6 +184,7 @@ export const driverHomeAssistant = {
           type,
           etat: etatAllume ? 'allume' : 'eteint',
           valeur,
+          piece: pieces[e.entity_id] || null, // LOT 110
         };
       });
   },

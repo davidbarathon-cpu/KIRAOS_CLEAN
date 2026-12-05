@@ -1896,3 +1896,8 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - updatePref : toute clé commençant par « widget » déclenche refreshKiraWidget() → le widget se met à jour aussitôt.
 - utils/widgetUpdater.js : snapshot enrichi de `reglages` (lu dans prefs) ; widget/KiraMaxiWidget.js masque les blocs désactivés et applique la couleur (bordure, pastille, halo, liseré du dicton).
 - Non testé sur appareil. Idées : choix de la taille/densité (compact), thèmes du widget (fond), second widget plus petit (nécessite un build : nouveau widget dans app.json).
+
+## LOT 110 — 🟢 En ligne — Domotique : appareils groupés par pièce (05/12/2026)
+- utils/driverHomeAssistant.js : `recupererPiecesHA()` — une requête POST /api/template (modèle Jinja `area_name(entity_id)`) renvoie les zones Home Assistant ; `listerAppareils` ajoute `piece` à chaque appareil. appelApiHA accepte `texteBrut: true` (réponse non JSON). Échec → pas de pièce, affichage inchangé.
+- screens/DomotiqueScreen.js : appareils regroupés par pièce (titre + nombre + « Tout allumer » / « Tout éteindre » par pièce), « Autres appareils » en dernier ; sans aucune pièce connue (Démo, Hue…), liste simple comme avant.
+- Non testé avec un vrai Home Assistant (serveur non branché pendant le dev). Pour que les pièces apparaissent : attribuer les appareils à une Zone dans Home Assistant (Paramètres → Zones) ; les prises Tuya y sont rattachées à la zone de leur appareil.

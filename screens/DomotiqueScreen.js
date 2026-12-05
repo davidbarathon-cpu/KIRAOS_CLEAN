@@ -64,6 +64,47 @@ export default function DomotiqueScreen({ navigation }) {
     setReglageEnCours(null);
   };
 
+  // LOT 110 — regroupement par pièce (zones Home Assistant). Sans pièce
+  // connue, les appareils restent dans un seul bloc sans titre, comme avant.
+  const groupes = (() => {
+    const map = {};
+    appareils.forEach(a => {
+      const nom = a.piece || 'Autres appareils';
+      (map[nom] = map[nom] || []).push(a);
+    });
+    const noms = Object.keys(map).sort((x, y) => (x === 'Autres appareils') - (y === 'Autres appareils') || x.localeCompare(y, 'fr'));
+    const seul = noms.length === 1 && noms[0] === 'Autres appareils';
+    return noms.map(nom => ({ nom, titre: !seul, items: map[nom] }));
+  })();
+
+  const toutePiece = async (items, allumer) => {
+    for (const a of items) {
+      const driver = getDriver(a.driverId);
+      if (!driver || (a.etat === 'allume') === allumer) continue;
+      await (allumer ? driver.allumer : driver.eteindre)(a.id);
+    }
+    await charger();
+  };
+
+  const carteAppareil = a => (
+            <VerreView key={`${a.driverId}-${a.id}`} style={[styles.deviceCard, { borderColor: a.etat === 'allume' ? PALETTE.yellow + '33' : 'rgba(255,255,255,0.05)' }]}>
+              <View style={[styles.deviceIcon, { backgroundColor: a.etat === 'allume' ? PALETTE.yellow + '20' : 'rgba(255,255,255,0.05)' }]}>
+                <Text style={{ fontSize: 18 }}>{ICON_PAR_TYPE[a.type] || '🏠'}</Text>
+              </View>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.deviceName}>{a.nom}</Text>
+                <Text style={styles.deviceMeta}>
+                  {a.driverIcon} {a.driverNom}{a.valeur !== null && a.valeur !== undefined ? ` · ${a.valeur}${a.type === 'thermostat' ? '°C' : '%'}` : ''}
+                </Text>
+              </View>
+              {reglageEnCours === a.id ? (
+                <ActivityIndicator color={theme.accent} size="small" />
+              ) : (
+                <Toggle value={a.etat === 'allume'} onChange={() => toggleAppareil(a)} color={PALETTE.yellow} />
+              )}
+            </VerreView>
+  );
+
   const driversConfigurables = DRIVERS_DISPONIBLES.filter(d => d.necessiteConfig);
 
   return (
@@ -93,23 +134,17 @@ export default function DomotiqueScreen({ navigation }) {
             Aucun appareil trouvé. Active un driver ci-dessous pour commencer.
           </Text>
         ) : (
-          appareils.map(a => (
-            <VerreView key={`${a.driverId}-${a.id}`} style={[styles.deviceCard, { borderColor: a.etat === 'allume' ? PALETTE.yellow + '33' : 'rgba(255,255,255,0.05)' }]}>
-              <View style={[styles.deviceIcon, { backgroundColor: a.etat === 'allume' ? PALETTE.yellow + '20' : 'rgba(255,255,255,0.05)' }]}>
-                <Text style={{ fontSize: 18 }}>{ICON_PAR_TYPE[a.type] || '🏠'}</Text>
-              </View>
-              <View style={{ flex: 1 }}>
-                <Text style={styles.deviceName}>{a.nom}</Text>
-                <Text style={styles.deviceMeta}>
-                  {a.driverIcon} {a.driverNom}{a.valeur !== null && a.valeur !== undefined ? ` · ${a.valeur}${a.type === 'thermostat' ? '°C' : '%'}` : ''}
-                </Text>
-              </View>
-              {reglageEnCours === a.id ? (
-                <ActivityIndicator color={theme.accent} size="small" />
-              ) : (
-                <Toggle value={a.etat === 'allume'} onChange={() => toggleAppareil(a)} color={PALETTE.yellow} />
+          groupes.map(g => (
+            <View key={g.nom} style={{ marginBottom: 6 }}>
+              {g.titre && (
+                <View style={styles.pieceHeader}>
+                  <Text style={styles.pieceNom}>{g.nom} <Text style={styles.pieceNb}>· {g.items.length}</Text></Text>
+                  <TouchableOpacity onPress={() => toutePiece(g.items, true)}><Text style={[styles.pieceBtn, { color: PALETTE.yellow }]}>Tout allumer</Text></TouchableOpacity>
+                  <TouchableOpacity onPress={() => toutePiece(g.items, false)}><Text style={[styles.pieceBtn, { color: '#94A3B8' }]}>Tout éteindre</Text></TouchableOpacity>
+                </View>
               )}
-            </VerreView>
+              {g.items.map(carteAppareil)}
+            </View>
           ))
         )}
 
@@ -162,6 +197,10 @@ const styles = StyleSheet.create({
   coachLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
   coachText: { fontSize: 12, color: '#ccc', lineHeight: 18 },
   emptyText: { color: '#444455', fontSize: 13, textAlign: 'center', marginVertical: 20 },
+  pieceHeader: { flexDirection: 'row', alignItems: 'center', gap: 14, marginTop: 10, marginBottom: 8, paddingHorizontal: 2 },
+  pieceNom: { flex: 1, fontSize: 13, fontWeight: '700', color: '#fff', letterSpacing: 0.3 },
+  pieceNb: { color: '#8e8fb0', fontWeight: '400' },
+  pieceBtn: { fontSize: 11, fontWeight: '600' },
   deviceCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 14, padding: 13, marginBottom: 9, borderWidth: 1 },
   deviceIcon: { width: 40, height: 40, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   deviceName: { fontSize: 13, fontWeight: '600', color: '#fff' },

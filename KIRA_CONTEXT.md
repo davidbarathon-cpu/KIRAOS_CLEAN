@@ -1914,3 +1914,9 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - ActualitesScreen : les 5 premiers articles en carrousel horizontal pleine largeur (snap, points indicateurs), le reste en cartes Discover.
 - Boîte « 🌟 Kira — Actualités » : bouton « 🎙 Écouter les titres » (lit les 6 premiers titres avec la voix de Kira, kiraVoix.parlerAvecVoixKira ; 2e appui = stop) et « ✨ Synthèse de Kira » (demanderAKira avec les 8 premiers titres → 4 phrases max, affichée et lue ; si IA non configurée/échec : message d'aide, repli sur la lecture des titres). Lecture coupée en quittant l'écran.
 - Non testé sur appareil.
+
+## LOT 113 — 🟢 En ligne — Voix de Kira : démarrage plus rapide, voix plus naturelle (05/12/2026)
+- Retour de David (lot 112) : voix « vraiment synthétique » et lente à démarrer.
+- Cause probable : `gemini-3.1-flash-tts-preview` est désormais « legacy » (Google recommande `gemini-3.8-flash-lite-tts` / `gemini-3.8-flash-tts`) et le 1er segment (jusqu'à 500 car.) dépassait souvent le délai de 8 s → repli sur la voix système (synthétique) après l'attente.
+- utils/kiraVoix.js : modèles essayés dans l'ordre [gemini-3.8-flash-lite-tts, gemini-3.1-flash-tts-preview] (le modèle qui répond est mémorisé) ; les modèles 3.8 renvoient un WAV complet (en-tête RIFF détecté → on n'ajoute plus d'en-tête) ; 1er segment COURT (~90 caractères) puis le reste pré-généré en parallèle ; délai de bascule 8 → 10 s.
+- Pistes si encore lent : essayer `gemini-3.8-flash-tts` (qualité max), ou mettre en cache les phrases fréquentes.

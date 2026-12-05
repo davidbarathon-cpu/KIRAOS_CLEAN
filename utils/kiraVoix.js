@@ -48,10 +48,15 @@ import { getAllApiKeys } from './apiKeys';
 import { getData, setData } from './storage';
 
 const CLE_VOIX_CHOISIE = 'kira_voix_gemini_nom';
-const MODELE_TTS = 'gemini-3.1-flash-tts-preview';
+// LOT 113 — gemini-3.1-flash-tts-preview est désormais « legacy » : Google recommande
+// gemini-3.8-flash-lite-tts (rapide, faible latence) ou gemini-3.8-flash-tts (qualité
+// maximale). On essaie d'abord le modèle rapide, puis l'ancien si besoin ; celui qui
+// répond est mémorisé pour les appels suivants.
+const MODELES_TTS = ['gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview'];
+let modeleTtsMemorise = null;
 const VOIX_PAR_DEFAUT = 'Sulafat';
 const TAILLE_SEGMENT_MAX = 500; // caractères — bien sous les limites documentées
-const DELAI_MAX_PREMIER_SEGMENT_MS = 8000; // au-delà, on abandonne Gemini pour ce message
+const DELAI_MAX_PREMIER_SEGMENT_MS = 10000; // au-delà, on abandonne Gemini pour ce message
 
 // Sélection restreinte parmi les 30 voix du catalogue Gemini — celles qui
 // correspondent le mieux à une voix d'assistant chaleureuse. Liste complète
@@ -146,6 +151,18 @@ function decouperEnSegments(texte, tailleMax = TAILLE_SEGMENT_MAX) {
   return segments.length > 0 ? segments : [texte];
 }
 
+/** LOT 113 — comme decouperEnSegments, mais le tout premier segment est court
+ * pour démarrer la lecture plus vite (le reste est généré pendant ce temps). */
+function segmentsAvecDebutCourt(texte) {
+  if (texte.length < 160) return [texte.trim()];
+  const phrases = texte.match(/[^.!?]+[.!?]+(\s+|$)|[^.!?]+$/g) || [texte];
+  let debut = '';
+  let i = 0;
+  while (i < phrases.length && debut.length < 90) { debut += phrases[i]; i++; }
+  const reste = phrases.slice(i).join('').trim();
+  return [debut.trim(), ...(reste ? decouperEnSegments(reste) : [])];
+}
+
 /** Appelle Gemini TTS pour UN segment de texte et écrit le résultat en .wav
  * dans le cache (un fichier distinct par segment, pour ne pas écraser un
  * fichier encore en cours de lecture pendant le pré-chargement du suivant).
@@ -159,29 +176,42 @@ async function genererAudioGemini(texte, indexSegment) {
 
   try {
     const voixId = await getVoixGeminiChoisie();
-    const res = await fetch(
-      `https://generativelanguage.googleapis.com/v1beta/models/${MODELE_TTS}:generateContent?key=${apiKey}`,
-      {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          contents: [{ parts: [{ text: texte }] }],
-          generationConfig: {
-            responseModalities: ['AUDIO'],
-            speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voixId } } },
-          },
-        }),
-      }
-    );
-    if (!res.ok) return null;
-    const json = await res.json();
-    const partieAudio = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+    const ordre = modeleTtsMemorise
+      ? [modeleTtsMemorise, ...MODELES_TTS.filter(m => m !== modeleTtsMemorise)]
+      : MODELES_TTS;
+
+    let partieAudio = null;
+    for (const modele of ordre) {
+      try {
+        const res = await fetch(
+          `https://generativelanguage.googleapis.com/v1beta/models/${modele}:generateContent?key=${apiKey}`,
+          {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              contents: [{ parts: [{ text: texte }] }],
+              generationConfig: {
+                responseModalities: ['AUDIO'],
+                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voixId } } },
+              },
+            }),
+          }
+        );
+        if (!res.ok) continue; // modèle indisponible / quota : on tente le suivant
+        const json = await res.json();
+        const partie = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
+        if (partie?.data) { partieAudio = partie; modeleTtsMemorise = modele; break; }
+      } catch (e) { /* réseau : on tente le modèle suivant */ }
+    }
     if (!partieAudio?.data) return null;
 
     const correspondanceFrequence = /rate=(\d+)/.exec(partieAudio.mimeType || '');
     const frequence = correspondanceFrequence ? parseInt(correspondanceFrequence[1], 10) : 24000;
-    const octetsPcm = base64ParaUint8Array(partieAudio.data);
-    const octetsWav = construireWav(octetsPcm, frequence);
+    const octets = base64ParaUint8Array(partieAudio.data);
+    // Les modèles 3.8 renvoient déjà un vrai fichier WAV (en-tête « RIFF ») ;
+    // l'ancien modèle renvoyait du PCM brut auquel il faut ajouter l'en-tête.
+    const dejaWav = octets.length > 44 && octets[0] === 0x52 && octets[1] === 0x49 && octets[2] === 0x46 && octets[3] === 0x46;
+    const octetsWav = dejaWav ? octets : construireWav(octets, frequence);
 
     // LOT 91 — un nom de fichier par segment (pas toujours le même), pour
     // que le pré-chargement du segment suivant n'écrase jamais le fichier
@@ -261,7 +291,9 @@ export async function parlerAvecVoixKira(texte, { onDebut, onFin } = {}) {
     return;
   }
 
-  const segments = decouperEnSegments(texte);
+  // LOT 113 — premier segment COURT (1 à 2 phrases, ~100 caractères) : l'audio
+  // arrive vite et Kira commence à parler, pendant que la suite se prépare.
+  const segments = segmentsAvecDebutCourt(texte);
 
   // LOT 91 — délai de sécurité sur le tout premier segment seulement : si
   // Gemini met visiblement trop de temps à répondre (réseau lent ce

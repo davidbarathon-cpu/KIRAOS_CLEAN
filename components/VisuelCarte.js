@@ -7,6 +7,7 @@
 
 import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
+import { USER_AGENT } from '../utils/photoPlat';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
 let n = 0;
@@ -26,7 +27,7 @@ export function VisuelCarte({ couleur = '#6C63FF', emoji = '✨', photo = null, 
   return (
     <View style={{ height: hauteur, overflow: 'hidden', backgroundColor: couleur + '33' }}>
       {avecPhoto ? (
-        <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => { setPhotoKO(true); onPhotoErreur?.(photo); }} />
+        <Image source={{ uri: photo, headers: { 'User-Agent': USER_AGENT } }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => { setPhotoKO(true); onPhotoErreur?.(photo); }} />
       ) : (
         <Svg width="100%" height={hauteur} style={StyleSheet.absoluteFill}>
           <Defs>

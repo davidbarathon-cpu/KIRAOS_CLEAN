@@ -18,6 +18,10 @@ const DUREE_ECHEC_MS = 24 * 3600 * 1000; // un « rien trouvé » est retenté a
 const MAX_ENTREES_CACHE = 300;
 const DELAI_MAX_MS = 7000;
 
+// Wikimedia refuse (HTTP 403) les requêtes sans User-Agent identifiable : obligatoire,
+// aussi bien pour l'API que pour le téléchargement des images (voir VisuelCarte).
+export const USER_AGENT = 'KiraOS/1.1 (https://github.com/davidbarathon-cpu/KIRAOS_CLEAN; appli personnelle) fetch';
+
 // Mots qui décrivent la façon de préparer ou de servir, pas « le plat » :
 // on les retire pour chercher l'ingrédient ou le plat vedette.
 const MOTS_VIDES = new Set([
@@ -56,6 +60,7 @@ export function requetesPourPlat(recette) {
 
 // ── Diagnostic (affiché en petit dans l'écran Cuisine) ──
 const diag = { essais: 0, trouvees: 0, vides: 0, erreur: null, imagesKO: 0, exemple: null };
+const erreursVues = new Set();
 export function getDiagPhotos() { return { ...diag }; }
 export function signalerImageKO(url) { diag.imagesKO += 1; diag.exemple = url; }
 
@@ -63,7 +68,7 @@ async function appelApi(url) {
   const controle = new AbortController();
   const minuteur = setTimeout(() => controle.abort(), DELAI_MAX_MS);
   try {
-    const reponse = await fetch(url, { signal: controle.signal, headers: { 'Api-User-Agent': 'KiraOS/1.1 (appli personnelle)' } });
+    const reponse = await fetch(url, { signal: controle.signal, headers: { 'User-Agent': USER_AGENT, 'Api-User-Agent': USER_AGENT } });
     if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
     return await reponse.json();
   } finally {
@@ -133,7 +138,8 @@ export async function trouverPhotoPlat(recette) {
         if (trouvee) break;
       } catch (e) {
         erreurs += 1;
-        diag.erreur = `${source === viaWikipedia ? 'Wikipédia' : 'Commons'} : ${e.message}`;
+        erreursVues.add(`${source === viaWikipedia ? 'Wikipédia' : 'Commons'} ${e.message}`);
+        diag.erreur = [...erreursVues].join(' | ');
       }
     }
     if (trouvee) break;

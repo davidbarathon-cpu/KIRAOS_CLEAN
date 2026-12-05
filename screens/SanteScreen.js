@@ -22,6 +22,7 @@ import { getData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreView } from '../components/VerreView'; // LOT 105
 import { refreshKiraWidget } from '../utils/widgetUpdater';
 
@@ -156,6 +157,8 @@ export default function SanteScreen({ navigation }) {
       )}
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#FF5C8A" emoji="❤️" titre="Ma santé"
+          sous={`${Math.round(d.pas || 0).toLocaleString('fr-FR')} pas · ${d.eau || 0} L d'eau${d.som ? ` · ${d.som} h de sommeil` : ''}`} />
         <View style={styles.ringsGrid}>
           {cerclesVisibles.includes('pas') && (
             <View style={styles.ringBox}>

@@ -20,6 +20,7 @@ import { getDefiDuJour, marquerDefiReleve } from '../utils/defisCreatifs';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreView } from '../components/VerreView'; // LOT 105
 
 // Données des séries d'exercices (guitare + chant)
@@ -335,6 +336,9 @@ export default function GuitareScreen({ navigation }) {
 
       {vueOnglet === 'series' ? (
         <ScrollView contentContainerStyle={{ padding: 16, paddingTop: 6, paddingBottom: 60 }}>
+          <BandeauModule couleur={tab === 'guitare' ? '#FF8C32' : '#A78BFA'} emoji={tab === 'guitare' ? '🎸' : '🎤'}
+            titre={tab === 'guitare' ? 'Guitare' : 'Chant'}
+            sous="Exercices guidés par Kira · métronome intégré" />
           <VerreView style={[styles.kiraPlanBox, { borderColor: PALETTE.orange + '40' }]}>
             <Text style={[styles.kiraPlanLabel, { color: PALETTE.orange }]}>🌟 Plan Kira pour aujourd'hui :</Text>
             <Text style={styles.kiraPlanText}>

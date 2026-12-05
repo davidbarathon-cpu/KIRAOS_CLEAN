@@ -23,6 +23,7 @@ import {
 import { Chip, KiraFAB, ModuleCard, ProgressRing, SectionLabel } from '../components/Shared';
 import { AuroraBackground, couleursFond } from '../components/AuroraBackground'; // LOT 98
 import { FadeIn, GlassCard } from '../components/GlassCard'; // LOT 98
+import { VisuelCarte } from '../components/VisuelCarte'; // LOT 118
 import { separerModulesSuggeres } from '../utils/modulesDynamiques'; // LOT 75
 import { analyzeContext, generatePredictions } from '../utils/kiraBrain';
 import { getRappelsHabitudes } from '../utils/kiraRappelsHabitudes'; // LOT 87
@@ -289,6 +290,20 @@ export default function HomeScreen({ navigation }) {
         </View>
 
         <View style={styles.content}>
+          {/* LOT 118 — Bouton du briefing : météo, agenda, horoscope, actus, dicton + humour */}
+          {(() => {
+            const hh = parseInt(heure, 10);
+            const soir = hh >= 18;
+            return (
+              <TouchableOpacity activeOpacity={0.9} onPress={() => navigation.navigate('Briefing')} style={styles.briefingCarte}>
+                <VisuelCarte couleur="#FFB020" emoji={soir ? '🌙' : '☀️'} hauteur={92}>
+                  <Text style={styles.briefingCarteTitre}>{hh < 12 ? 'Mon briefing du matin' : soir ? 'Mon résumé du soir' : 'Mon briefing du jour'}</Text>
+                  <Text style={styles.briefingCarteSous}>Météo · Agenda · Horoscope · Actus · Dicton · et une blague 😄</Text>
+                </VisuelCarte>
+              </TouchableOpacity>
+            );
+          })()}
+
           {/* LOT 85 — Recherche de module, pratique vu le nombre de modules
               disponibles (retrouver "Potager" ou "Traduction" sans scroller). */}
           <GlassCard color={theme.accent} base={theme.surface} enabled={theme.effetsVerre !== false} glow={false} radius={14} style={{ marginTop: 4 }} contentStyle={styles.rechercheContent}>
@@ -480,6 +495,9 @@ const styles = StyleSheet.create({
   predCard: { flexDirection: 'row', alignItems: 'flex-start', borderRadius: 14, padding: 12, marginBottom: 8, borderWidth: 1, borderLeftWidth: 3 },
   predText: { fontSize: 13, color: '#e6e6f5', lineHeight: 19, marginBottom: 8 },
   predContent: { flexDirection: 'row', alignItems: 'flex-start' },
+  briefingCarte: { borderRadius: 20, overflow: 'hidden', marginTop: 4, marginBottom: 10, borderWidth: 1, borderColor: 'rgba(255,176,32,0.55)' },
+  briefingCarteTitre: { color: '#fff', fontSize: 17, fontWeight: '900', textShadowColor: '#000', textShadowRadius: 6 },
+  briefingCarteSous: { color: '#ffffffdd', fontSize: 11, marginTop: 2 },
   rechercheContent: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   predBtn: { alignSelf: 'flex-start', paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99 },
   predBtnText: { fontSize: 10, fontWeight: '700', color: '#000' },

@@ -24,6 +24,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreView } from '../components/VerreView'; // LOT 105
 
 const COLORS = [PALETTE.purple, PALETTE.orange, PALETTE.teal, PALETTE.pink, PALETTE.blue, PALETTE.violet, PALETTE.magenta, PALETTE.green];
@@ -147,6 +148,8 @@ export default function NotesScreen({ navigation, route }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#A78BFA" emoji="📝" titre="Mes notes"
+          sous={notes.length === 0 ? 'Dicte une note à Kira ou ajoute-en une' : `${notes.length} note${notes.length > 1 ? 's' : ''} · demande à Kira d'en ajouter à la voix`} />
         {notes.length === 0 && (
           <Text style={styles.emptyText}>Aucune note. Ajoute-en une, ou demande à Kira de le faire pour toi !</Text>
         )}

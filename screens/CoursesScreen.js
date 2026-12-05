@@ -22,6 +22,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreLeger } from '../components/VerreView'; // LOT 106
 import { VerreView } from '../components/VerreView'; // LOT 105
 
@@ -167,6 +168,8 @@ export default function CoursesScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#34D399" emoji="🛒" titre="Ma liste de courses"
+          sous={items.length === 0 ? 'Liste vide : dicte tes produits à Kira' : `${items.length - doneCount} à acheter · ${doneCount} dans le panier`} />
         {/* Progression */}
         <VerreView style={[styles.progressCard, { borderColor: PALETTE.green + '30' }]}>
           <View style={styles.progressRow}>

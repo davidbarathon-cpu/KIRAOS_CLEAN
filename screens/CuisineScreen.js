@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { useFocusEffect } from '@react-navigation/native';
 import { BackButton, SectionLabel } from '../components/Shared';
@@ -12,6 +12,7 @@ import { FondModule } from '../components/FondModule'; // LOT 103
 import { VerreView } from '../components/VerreView'; // LOT 105
 import { VisuelCarte } from '../components/VisuelCarte'; // LOT 115
 import { couleurPlat, emojiPlat } from '../utils/emojiPlat'; // LOT 115
+import { trouverPhotoPlat } from '../utils/photoPlat'; // LOT 117
 
 export default function CuisineScreen({ navigation }) {
   const theme = useKiraTheme();
@@ -47,6 +48,24 @@ export default function CuisineScreen({ navigation }) {
   }, []);
 
   useFocusEffect(useCallback(() => { charger(); }, [charger]));
+
+  // LOT 117 — cherche une vraie photo pour chaque recette (une à la fois, en
+  // tâche de fond : la liste s'affiche tout de suite, les photos arrivent après).
+  const cleRecettes = recettes.map(r => r.titre).join('|');
+  useEffect(() => {
+    let annule = false;
+    (async () => {
+      for (let i = 0; i < recettes.length; i++) {
+        const r = recettes[i];
+        if (r.photo !== undefined) continue; // déjà traitée (url ou null)
+        let url = null;
+        try { url = await trouverPhotoPlat(r); } catch (e) { continue; } // réseau coupé : on réessaiera plus tard
+        if (annule) return;
+        setRecettes(prev => prev.map((x, k) => (k === i && x.titre === r.titre ? { ...x, photo: url } : x)));
+      }
+    })();
+    return () => { annule = true; };
+  }, [cleRecettes]);
 
   // LOT 78 — bascule favori depuis la vue détail ou la liste
   const handleToggleFavori = async recette => {
@@ -84,11 +103,12 @@ export default function CuisineScreen({ navigation }) {
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           <View style={styles.heroRecette}>
-            <VisuelCarte couleur={couleurPlat(r.type)} emoji={emojiPlat(r.titre, r.type)} hauteur={190}>
+            <VisuelCarte couleur={couleurPlat(r.type)} emoji={emojiPlat(r.titre, r.type)} photo={r.photo} hauteur={190}>
               {r.type && <View style={[styles.badgeType, { backgroundColor: couleurPlat(r.type) }]}><Text style={styles.badgeTypeTxt}>{r.type.toUpperCase()}</Text></View>}
               <Text style={styles.heroTitre} numberOfLines={2}>{r.titre}</Text>
             </VisuelCarte>
           </View>
+          {r.photo ? <Text style={{ color: '#666677', fontSize: 10, marginTop: -8, marginBottom: 10, textAlign: 'right' }}>📷 Photo illustrative · Wikipédia</Text> : null}
           <View style={styles.metaRow}>
             <View style={[styles.metaChip, { backgroundColor: PALETTE.teal + '22' }]}>
               <Text style={{ color: PALETTE.teal, fontSize: 11 }}>⏱ {r.temps}</Text>
@@ -151,7 +171,7 @@ export default function CuisineScreen({ navigation }) {
         )}
         {recettes.map((r, i) => (
           <TouchableOpacity key={i} style={styles.discoverCard} onPress={() => setRecipeIdx(i)} activeOpacity={0.9}>
-            <VisuelCarte couleur={couleurPlat(r.type)} emoji={emojiPlat(r.titre, r.type)} hauteur={150}>
+            <VisuelCarte couleur={couleurPlat(r.type)} emoji={emojiPlat(r.titre, r.type)} photo={r.photo} hauteur={150}>
               <View style={styles.rangeeHaut}>
                 {r.type ? <View style={[styles.badgeType, { backgroundColor: couleurPlat(r.type) }]}><Text style={styles.badgeTypeTxt}>{r.type.toUpperCase()}</Text></View> : <View />}
                 <TouchableOpacity onPress={() => handleToggleFavori(r)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={styles.etoile}>

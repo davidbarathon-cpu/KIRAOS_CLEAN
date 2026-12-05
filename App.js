@@ -9,6 +9,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Platform } from 'react-native';
 
 import ActualitesScreen from './screens/ActualitesScreen';
+import BriefingScreen from './screens/BriefingScreen'; // LOT 118
 import AgendaScreen from './screens/AgendaScreen';
 import CoursesScreen from './screens/CoursesScreen';
 import CreerModuleScreen from './screens/CreerModuleScreen';
@@ -212,6 +213,7 @@ export default function App() {
           <Stack.Screen name="Potager" component={PotagerScreen} />
           <Stack.Screen name="Parking" component={ParkingScreen} />
           <Stack.Screen name="Actualites" component={ActualitesScreen} />
+          <Stack.Screen name="Briefing" component={BriefingScreen} />
           <Stack.Screen name="Traduction" component={TraductionScreen} />
           <Stack.Screen name="Reveil" component={ReveilScreen} />
           <Stack.Screen name="Domotique" component={DomotiqueScreen} />

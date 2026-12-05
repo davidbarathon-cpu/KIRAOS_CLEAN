@@ -5,6 +5,7 @@
 //  Hauteur fixe → le dégradé SVG s'affiche toujours correctement.
 // ═══════════════════════════════════════════
 
+import { useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 import Svg, { Circle, Defs, LinearGradient, RadialGradient, Rect, Stop } from 'react-native-svg';
 
@@ -19,10 +20,13 @@ let n = 0;
  */
 export function VisuelCarte({ couleur = '#6C63FF', emoji = '✨', photo = null, hauteur = 150, children }) {
   const id = `vc${++n}`;
+  // LOT 117 — si la photo ne se charge pas (réseau, lien mort), on garde le bandeau emoji
+  const [photoKO, setPhotoKO] = useState(false);
+  const avecPhoto = !!photo && !photoKO;
   return (
     <View style={{ height: hauteur, overflow: 'hidden', backgroundColor: couleur + '33' }}>
-      {photo ? (
-        <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" />
+      {avecPhoto ? (
+        <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setPhotoKO(true)} />
       ) : (
         <Svg width="100%" height={hauteur} style={StyleSheet.absoluteFill}>
           <Defs>
@@ -41,7 +45,7 @@ export function VisuelCarte({ couleur = '#6C63FF', emoji = '✨', photo = null, 
           <Circle cx="10%" cy="95%" r={hauteur * 0.45} fill={`url(#${id}b)`} opacity={0.5} />
         </Svg>
       )}
-      {!photo && (
+      {!avecPhoto && (
         <Text style={[styles.emoji, { fontSize: hauteur * 0.46, top: hauteur * 0.1 }]}>{emoji}</Text>
       )}
       {/* voile sombre en bas pour la lisibilité du texte posé dessus */}

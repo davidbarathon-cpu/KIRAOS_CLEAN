@@ -1938,3 +1938,22 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - utils/kiraVoix.js : segments plus courts (350 car. max), fenêtre de pré-génération de 2 segments d'avance (en parallèle), 1 nouvelle tentative après 1,5 s en cas d'échec avant de basculer sur la voix système, rotation de 5 fichiers audio temporaires (au lieu de 2) pour que la génération en avance n'écrase jamais un fichier en lecture.
 - Risque connu : si l'API Gemini limite le débit (erreur 429), les requêtes parallèles peuvent échouer → un segment lu avec la voix du téléphone. À surveiller ; sinon AVANCE = 1.
 - Piste routine matinale : générer la synthèse + l'audio à l'avance (au réveil) pour une lecture immédiate et sans coupure.
+
+## LOT 117 — 🟢 En ligne — Cuisine : vraies photos des recettes (05/12/2026)
+- Retour de David : des tomates en entrée ET en dessert, « ça fait bizarre, mieux avec les photos ».
+- utils/photoPlat.js : pour chaque recette, cherche une photo dans Wikipédia FR (API MediaWiki `generator=search` + `pageimages`, gratuit, sans clé). Requêtes essayées dans l'ordre : `photo_mot` (si fourni), début du titre pour les plats « complets » (riz au lait, salade de chèvre…), ingrédient/plat vedette seul (ex. « ananas », « daube »), duo de mots, titre entier. Photos < 400 px, .svg et pages d'homonymie écartées. Seul un mot-clé du plat part sur internet ; l'adresse trouvée est mémorisée (`photos_plats_cache`, 300 entrées max, échec réseau jamais mémorisé).
+- CuisineScreen : photos cherchées une à une en tâche de fond (la liste s'affiche tout de suite) ; fiche recette = photo + mention « Photo illustrative · Wikipédia ». VisuelCarte : si la photo ne se charge pas → retour au bandeau emoji.
+- utils/emojiPlat.js : « carpaccio » ne donne plus 🍅 ; au dessert, aucune règle salée (tomate, viande, pâtes…) ; ajout 🍍 ananas, 🍋 agrumes.
+- ⚠ NON TESTÉ SUR APPAREIL ET API NON JOIGNABLE DEPUIS LE SANDBOX : le format de réponse MediaWiki est celui documenté (`query.pages[]`, `thumbnail.source/width`). La pertinence des photos dépend de Wikipédia (un plat rare peut tomber sur une photo de l'ingrédient, ou sur l'emoji). Piste de qualité : clé Pexels gratuite.
+
+## LOT 118 — 🟢 En ligne — Briefing du matin de Kira + bouton sur l'accueil (05/12/2026)
+- Demande de David : briefing du matin avec météo, horoscope, actualités, proverbe/citation du jour et une touche d'humour ; bouton sur l'accueil.
+- utils/briefingMatin.js : rassemble en parallèle météo (réelle seulement, jamais la démo), agenda local, horoscope du signe du profil, 5 actus, dicton du jour, sommeil. Avec une IA configurée : Kira rédige un texte parlé de 18-24 phrases (météo + conseil, agenda, horoscope, actus par thème, dicton commenté, UNE blague bienveillante, conclusion), uniquement à partir des données (« n'invente rien »), emojis/marques retirés avant lecture. Sans IA ou échec : texte de secours + blague (12 classiques, tournante selon le jour). Mémorisé pour la journée (`briefing_matin_cache`) ; « Refaire » régénère.
+- screens/BriefingScreen.js (route `Briefing`) : bandeau héros (☀️/🌙), bouton « ▶ Écouter le briefing » (voix de Kira, kiraVoix.parlerAvecVoixKira ; coupée en quittant l'écran), « 🔄 Refaire », « Le mot de Kira » (texte), puis cartes Météo / Agenda / Horoscope / À la une / Pensée du jour (touchables → module correspondant).
+- HomeScreen : grande carte dorée « Mon briefing du matin » (« du jour » après 12 h, « résumé du soir » après 18 h) au-dessus de la recherche. Le petit bouton 🎙️ de la barre d'état Kira est conservé (ancien résumé court).
+- Non testé sur appareil. Piste : préparer texte + audio au réveil pour une lecture instantanée (l'audio Gemini est généré à la lecture ; ~quelques secondes de démarrage).
+
+## LOT 119 — 🟢 En ligne — Bandeaux « façon Discover » en tête de 5 modules (05/12/2026)
+- components/BandeauModule.js : grand bandeau (dégradé + halos + gros emoji, titre, info clé) basé sur VisuelCarte.
+- Posé en tête de : Santé (pas · eau · sommeil), Notes (nombre de notes), Courses (à acheter / dans le panier), Horoscope (signe + date), Guitare & Chant (couleur et emoji selon l'onglet).
+- Pas encore fait : Météo, Parking, Traduction, Réveil, Domotique, Humeur, Minuteur, Méditation, Objectifs, Budget, Agenda, CuisineFavoris.

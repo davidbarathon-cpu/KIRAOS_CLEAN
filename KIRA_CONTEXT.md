@@ -1901,3 +1901,10 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - utils/driverHomeAssistant.js : `recupererPiecesHA()` — une requête POST /api/template (modèle Jinja `area_name(entity_id)`) renvoie les zones Home Assistant ; `listerAppareils` ajoute `piece` à chaque appareil. appelApiHA accepte `texteBrut: true` (réponse non JSON). Échec → pas de pièce, affichage inchangé.
 - screens/DomotiqueScreen.js : appareils regroupés par pièce (titre + nombre + « Tout allumer » / « Tout éteindre » par pièce), « Autres appareils » en dernier ; sans aucune pièce connue (Démo, Hue…), liste simple comme avant.
 - Non testé avec un vrai Home Assistant (serveur non branché pendant le dev). Pour que les pièces apparaissent : attribuer les appareils à une Zone dans Home Assistant (Paramètres → Zones) ; les prises Tuya y sont rattachées à la zone de leur appareil.
+
+## LOT 111 — 🟢 En ligne — Actualités façon Google Discover (05/12/2026)
+- Demande de David (capture du fil Google) : actualités moins austères.
+- screens/ActualitesScreen.js : 1er article en grande carte « À la une » (photo 260 px, voile sombre en dégradé, badge catégorie, titre 21 px) ; les suivants en cartes Discover (photo 170 px, titre 17 px gras, résumé 2 lignes). Pied : pastille-logo de la source (initiale colorée), source · « il y a 2 h », ♡ favori, ⤴ partager (Share natif). Toucher = ouvre l'article dans la WebView existante.
+- Sans photo (ou photo en erreur) : visuel dégradé aux couleurs de la catégorie + emoji. Nouveau filtre « Favoris » (articles gardés, stockés en local : clé `actus_favoris`, 60 max, sans réseau).
+- Aucun changement de newsCaller (les images `image` et dates `date` existaient déjà).
+- Non testé sur appareil. Idées : carrousel horizontal « À la une », résumé vocal Kira, sources préférées.

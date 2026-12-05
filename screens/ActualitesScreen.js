@@ -10,24 +10,109 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Image,
   Modal,
   RefreshControl,
   ScrollView,
+  Share,
   StyleSheet,
   Text,
   TouchableOpacity,
   View,
 } from 'react-native';
+import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { WebView } from 'react-native-webview';
 import { BackButton, Chip, KiraHeaderIcon } from '../components/Shared';
 import { getActualitesProvidersActifs, getAllApiKeys } from '../utils/apiKeys';
 import { getActualites } from '../utils/newsCaller';
+import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
 import { VerreView } from '../components/VerreView'; // LOT 105
 
-const CATEGORIES = ['Tout', 'Tech', 'Santé', 'Sport', 'Musique', 'Environnement', 'Culture'];
+const CATEGORIES = ['Tout', 'Tech', 'Santé', 'Sport', 'Musique', 'Environnement', 'Culture', 'Favoris'];
+
+// ───────────────────────────────────────────
+// LOT 111 — Actualités « façon Google Discover » : grandes photos, titre
+// en gras, source + ancienneté, ♡ pour garder un article, partage.
+// ───────────────────────────────────────────
+const CATEGORIE_EMOJI = { Tech: '💻', Santé: '🩺', Sport: '⚽', Musique: '🎸', Environnement: '🌿', Culture: '🎭', Actu: '📰' };
+
+function ilYa(dateIso) {
+  if (!dateIso) return '';
+  const min = Math.round((Date.now() - new Date(dateIso).getTime()) / 60000);
+  if (!isFinite(min) || min < 0) return '';
+  if (min < 60) return `il y a ${Math.max(min, 1)} min`;
+  if (min < 1440) return `il y a ${Math.round(min / 60)} h`;
+  return `il y a ${Math.round(min / 1440)} j`;
+}
+
+// Dégradé sombre en bas d'une photo (lisibilité du titre) — Svg à hauteur fixe.
+function VoileBas({ hauteur, force = 0.85 }) {
+  return (
+    <Svg width="100%" height={hauteur} style={{ position: 'absolute', left: 0, right: 0, bottom: 0 }} pointerEvents="none">
+      <Defs>
+        <LinearGradient id="voile" x1="0" y1="0" x2="0" y2="1">
+          <Stop offset="0" stopColor="#05050f" stopOpacity="0" />
+          <Stop offset="1" stopColor="#05050f" stopOpacity={String(force)} />
+        </LinearGradient>
+      </Defs>
+      <Rect x="0" y="0" width="100%" height="100%" fill="url(#voile)" />
+    </Svg>
+  );
+}
+
+// Photo de l'article, ou, si absente/en erreur, un visuel coloré à l'emoji de la catégorie.
+function PhotoActu({ article, hauteur, children }) {
+  const [erreur, setErreur] = useState(false);
+  const couleur = article.c || '#6C63FF';
+  const avecPhoto = !!article.image && !erreur;
+  return (
+    <View style={{ height: hauteur, backgroundColor: couleur + '33', overflow: 'hidden', justifyContent: 'flex-end' }}>
+      {avecPhoto ? (
+        <Image source={{ uri: article.image }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setErreur(true)} />
+      ) : (
+        <>
+          <Svg width="100%" height={hauteur} style={StyleSheet.absoluteFill}>
+            <Defs>
+              <LinearGradient id={'f' + String(article.id).replace(/\W/g, '')} x1="0" y1="0" x2="1" y2="1">
+                <Stop offset="0" stopColor={couleur} stopOpacity="0.75" />
+                <Stop offset="1" stopColor="#0a0a24" stopOpacity="1" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="100%" fill={`url(#f${String(article.id).replace(/\W/g, '')})`} />
+          </Svg>
+          <Text style={{ position: 'absolute', right: 18, top: 14, fontSize: 56, opacity: 0.5 }}>{CATEGORIE_EMOJI[article.cat] || '📰'}</Text>
+        </>
+      )}
+      {children}
+    </View>
+  );
+}
+
+// Ligne « logo de la source · ancienneté · ♡ partager »
+function PiedArticle({ article, favori, onFavori, onPartager }) {
+  const initiale = (article.src || '?').trim().charAt(0).toUpperCase();
+  return (
+    <View style={styles.pied}>
+      <View style={[styles.avatarSrc, { backgroundColor: article.c || '#6C63FF' }]}>
+        <Text style={styles.avatarSrcTxt}>{initiale}</Text>
+      </View>
+      <Text style={styles.piedSrc} numberOfLines={1}>
+        {article.src}
+        <Text style={styles.piedDate}>{ilYa(article.date) ? `  ·  ${ilYa(article.date)}` : ''}</Text>
+      </Text>
+      <TouchableOpacity onPress={onFavori} hitSlop={{ top: 10, bottom: 10, left: 10, right: 6 }}>
+        <Text style={[styles.piedIcone, favori && { color: '#FF6584' }]}>{favori ? '♥' : '♡'}</Text>
+      </TouchableOpacity>
+      <TouchableOpacity onPress={onPartager} hitSlop={{ top: 10, bottom: 10, left: 6, right: 10 }}>
+        <Text style={styles.piedIcone}>⤴</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 
 export default function ActualitesScreen({ navigation }) {
   const theme = useKiraTheme();
@@ -40,8 +125,23 @@ export default function ActualitesScreen({ navigation }) {
   const [refreshing, setRefreshing] = useState(false);
   const [providersActifs, setProvidersActifs] = useState([]);
   const [articleOuvert, setArticleOuvert] = useState(null); // article dont on affiche la WebView
+  const [favoris, setFavoris] = useState([]); // LOT 111 — articles gardés (objets complets)
+
+  useEffect(() => { getData('actus_favoris').then(f => setFavoris(Array.isArray(f) ? f : [])); }, []);
+
+  const estFavori = a => favoris.some(f => (f.url || f.t) === (a.url || a.t));
+  const basculerFavori = async a => {
+    const maintenant = estFavori(a)
+      ? favoris.filter(f => (f.url || f.t) !== (a.url || a.t))
+      : [{ ...a, image: a.image || null }, ...favoris].slice(0, 60);
+    setFavoris(maintenant);
+    await setData('actus_favoris', maintenant);
+  };
+  const partager = a => Share.share({ message: a.url ? `${a.t}\n${a.url}` : a.t }).catch(() => {});
+  const ouvrir = a => (a.url ? setArticleOuvert(a) : null);
 
   const charger = useCallback(async (cat = filtre) => {
+    if (cat === 'Favoris') { setLoading(false); setRefreshing(false); return; }
     const [keys, providers] = await Promise.all([getAllApiKeys(), getActualitesProvidersActifs()]);
     setProvidersActifs(providers);
     const { articles: arts, source: src, erreurs: errs } = await getActualites(cat, providers, keys);
@@ -130,35 +230,45 @@ export default function ActualitesScreen({ navigation }) {
             </Text>
           </VerreView>
 
-          {articles.map((a, i) => (
-            <VerreView key={a.id ?? i} style={[styles.actuCard, { borderColor: a.c + '22', borderLeftColor: a.c }]}>
-              <TouchableOpacity onPress={() => setExpanded(expanded === (a.id ?? i) ? null : (a.id ?? i))} activeOpacity={0.85}>
-                <View style={styles.actuHeader}>
-                  <View style={{ flex: 1 }}>
-                    <Text style={styles.actuTitle}>{a.t}</Text>
-                  </View>
-                  <Chip label={a.cat} color={a.c} />
-                </View>
-                {expanded === (a.id ?? i) ? (
-                  <View>
-                    <Text style={styles.actuResume}>{a.r}</Text>
-                    <View style={styles.actuFooter}>
-                      <Text style={styles.actuSrc}>{a.src}{a.fournisseur ? ` · via ${a.fournisseur}` : ''}</Text>
-                      {a.url && (
-                        <TouchableOpacity onPress={() => setArticleOuvert(a)}>
-                          <Text style={[styles.actuLien, { color: theme.accent }]}>Lire l'article complet →</Text>
-                        </TouchableOpacity>
-                      )}
+          {(() => {
+            const liste = filtre === 'Favoris' ? favoris : articles;
+            const [une, ...reste] = liste;
+            return (
+              <>
+                {une && (
+                  <TouchableOpacity activeOpacity={0.9} onPress={() => ouvrir(une)} style={styles.heroCard}>
+                    <PhotoActu article={une} hauteur={260}>
+                      <VoileBas hauteur={170} />
+                      <View style={{ padding: 16 }}>
+                        <View style={[styles.heroBadge, { backgroundColor: (une.c || '#6C63FF') + 'dd' }]}>
+                          <Text style={styles.heroBadgeTxt}>{(une.cat || 'Actu').toUpperCase()}</Text>
+                        </View>
+                        <Text style={styles.heroTitre} numberOfLines={3}>{une.t}</Text>
+                      </View>
+                    </PhotoActu>
+                    <View style={styles.heroPied}>
+                      <PiedArticle article={une} favori={estFavori(une)} onFavori={() => basculerFavori(une)} onPartager={() => partager(une)} />
                     </View>
-                  </View>
-                ) : (
-                  <Text style={styles.actuSrcSmall}>{a.src} · Appuie pour lire</Text>
+                  </TouchableOpacity>
                 )}
-              </TouchableOpacity>
-            </VerreView>
-          ))}
 
-          {articles.length === 0 && <Text style={styles.emptyText}>Aucun article trouvé pour cette catégorie.</Text>}
+                {reste.map((a, i) => (
+                  <TouchableOpacity key={a.id ?? i} activeOpacity={0.9} onPress={() => ouvrir(a)} style={styles.discoverCard}>
+                    <PhotoActu article={a} hauteur={170} />
+                    <View style={{ padding: 14, paddingBottom: 10 }}>
+                      <Text style={styles.discoverTitre} numberOfLines={3}>{a.t}</Text>
+                      {!!a.r && a.r !== 'Pas de résumé disponible.' && <Text style={styles.discoverResume} numberOfLines={2}>{a.r}</Text>}
+                      <PiedArticle article={a} favori={estFavori(a)} onFavori={() => basculerFavori(a)} onPartager={() => partager(a)} />
+                    </View>
+                  </TouchableOpacity>
+                ))}
+              </>
+            );
+          })()}
+
+          {(filtre === 'Favoris' ? favoris : articles).length === 0 && (
+            <Text style={styles.emptyText}>{filtre === 'Favoris' ? 'Aucun favori pour l\'instant — touche ♡ sur un article pour le garder.' : 'Aucun article trouvé pour cette catégorie.'}</Text>
+          )}
         </ScrollView>
       )}
 
@@ -204,6 +314,20 @@ const styles = StyleSheet.create({
   coachBox: { borderRadius: 12, padding: 13, borderWidth: 1, marginBottom: 14 },
   coachLabel: { fontSize: 11, fontWeight: '600', marginBottom: 4 },
   coachText: { fontSize: 12, color: '#ccc', lineHeight: 18 },
+  heroCard: { borderRadius: 24, overflow: 'hidden', marginBottom: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  heroBadge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, marginBottom: 8 },
+  heroBadgeTxt: { color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
+  heroTitre: { color: '#fff', fontSize: 21, fontWeight: '800', lineHeight: 27, textShadowColor: '#000', textShadowRadius: 8 },
+  heroPied: { paddingHorizontal: 14, paddingVertical: 10 },
+  discoverCard: { borderRadius: 22, overflow: 'hidden', marginBottom: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  discoverTitre: { color: '#fff', fontSize: 17, fontWeight: '700', lineHeight: 23 },
+  discoverResume: { color: '#a9aac8', fontSize: 13, lineHeight: 19, marginTop: 6 },
+  pied: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 12 },
+  avatarSrc: { width: 26, height: 26, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
+  avatarSrcTxt: { color: '#fff', fontSize: 12, fontWeight: '800' },
+  piedSrc: { flex: 1, color: '#e4e4f4', fontSize: 12, fontWeight: '600' },
+  piedDate: { color: '#8e8fb0', fontWeight: '400' },
+  piedIcone: { color: '#c9cae6', fontSize: 22, paddingHorizontal: 4 },
   actuCard: { backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 14, padding: 13, marginBottom: 9, borderWidth: 1, borderLeftWidth: 3 },
   actuHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 6 },
   actuTitle: { fontSize: 13, fontWeight: '600', color: '#fff', lineHeight: 18, flex: 1 },

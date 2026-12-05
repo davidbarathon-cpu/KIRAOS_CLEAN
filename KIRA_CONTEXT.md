@@ -1925,3 +1925,9 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - Lot 113 validé (la voix fonctionne). David veut une synthèse plus longue et plus détaillée.
 - ActualitesScreen : trois niveaux au choix (puces Courte / Détaillée / Approfondie ; défaut Détaillée, mémorisé : clé `actus_niveau_synthese`). Courte = 6 articles, 4 phrases ; Détaillée = 10 articles, 10-12 phrases groupées par thème ; Approfondie = 14 articles, 18-22 phrases avec conclusion. L'IA reçoit titre + source + résumé (280 car.) de chaque article, avec consigne « n'invente rien » et « aucun emoji (lu à voix haute) ».
 - Limite : l'IA ne voit que les résumés fournis par NewsAPI/GNews, pas les articles entiers (piste : lire le contenu des pages, plus lourd).
+
+## LOT 115 — 🟢 En ligne — Cuisine et Potager « façon Discover » (05/12/2026)
+- components/VisuelCarte.js : bandeau à hauteur fixe (dégradé + halos + gros emoji, ou vraie photo, voile sombre en bas pour le texte). utils/emojiPlat.js : emoji du plat d'après le titre (🍝 pâtes, 🥗 salade, 🍲 soupe, 🍫 chocolat…) et couleur par type (entrée turquoise, plat orange, dessert rose).
+- Cuisine : liste des recettes en grandes cartes (bandeau 150 px, badge type, ⭐ en pastille ronde, titre 18 px, pastilles temps/difficulté/ingrédients) ; fiche recette avec bandeau héros 190 px.
+- Potager : cartes plantes en grand (photo de la dernière analyse, sinon bandeau vert + 🌿), badge « 💧 besoin en eau » à la couleur de l'urgence, nom en grand. Les photos analysées sont désormais CONSERVÉES (utils/photoLocale.js → dossier de l'appli `photos/`, local uniquement ; SDK 56 : File.copy est asynchrone, donc `await`). Les anciennes plantes (sans photo enregistrée) gardent le bandeau emoji ; la photo apparaît dès la prochaine analyse.
+- Non testé sur appareil. Suite possible : Guitare, Santé, Notes, Courses en cartes riches ; CuisineFavoris.

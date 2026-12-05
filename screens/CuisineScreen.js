@@ -10,6 +10,8 @@ import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
 import { VerreView } from '../components/VerreView'; // LOT 105
+import { VisuelCarte } from '../components/VisuelCarte'; // LOT 115
+import { couleurPlat, emojiPlat } from '../utils/emojiPlat'; // LOT 115
 
 export default function CuisineScreen({ navigation }) {
   const theme = useKiraTheme();
@@ -81,6 +83,12 @@ export default function CuisineScreen({ navigation }) {
           </TouchableOpacity>
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+          <View style={styles.heroRecette}>
+            <VisuelCarte couleur={couleurPlat(r.type)} emoji={emojiPlat(r.titre, r.type)} hauteur={190}>
+              {r.type && <View style={[styles.badgeType, { backgroundColor: couleurPlat(r.type) }]}><Text style={styles.badgeTypeTxt}>{r.type.toUpperCase()}</Text></View>}
+              <Text style={styles.heroTitre} numberOfLines={2}>{r.titre}</Text>
+            </VisuelCarte>
+          </View>
           <View style={styles.metaRow}>
             <View style={[styles.metaChip, { backgroundColor: PALETTE.teal + '22' }]}>
               <Text style={{ color: PALETTE.teal, fontSize: 11 }}>⏱ {r.temps}</Text>
@@ -142,20 +150,22 @@ export default function CuisineScreen({ navigation }) {
           </View>
         )}
         {recettes.map((r, i) => (
-          <TouchableOpacity key={i} style={[styles.recetteCard, { borderColor: theme.accent + '22' }]} onPress={() => setRecipeIdx(i)}>
-            <View style={styles.recetteHeader}>
-              <View style={{ flex: 1 }}>
-                {r.type && <Text style={styles.typeLabelSmall}>{r.type.toUpperCase()}</Text>}
-                <Text style={styles.recetteTitre}>{r.titre}</Text>
+          <TouchableOpacity key={i} style={styles.discoverCard} onPress={() => setRecipeIdx(i)} activeOpacity={0.9}>
+            <VisuelCarte couleur={couleurPlat(r.type)} emoji={emojiPlat(r.titre, r.type)} hauteur={150}>
+              <View style={styles.rangeeHaut}>
+                {r.type ? <View style={[styles.badgeType, { backgroundColor: couleurPlat(r.type) }]}><Text style={styles.badgeTypeTxt}>{r.type.toUpperCase()}</Text></View> : <View />}
+                <TouchableOpacity onPress={() => handleToggleFavori(r)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={styles.etoile}>
+                  <Text style={{ fontSize: 18 }}>{favorisState[`${r.type}|${r.titre}`] ? '⭐' : '☆'}</Text>
+                </TouchableOpacity>
               </View>
-              <TouchableOpacity onPress={() => handleToggleFavori(r)} hitSlop={{ top: 8, bottom: 8, left: 8, right: 8 }}>
-                <Text style={{ fontSize: 16 }}>{favorisState[`${r.type}|${r.titre}`] ? '⭐' : '☆'}</Text>
-              </TouchableOpacity>
-            </View>
-            <View style={styles.recetteMeta}>
-              <Text style={[styles.metaTag, { color: PALETTE.teal }]}>⏱ {r.temps}</Text>
-              <Text style={[styles.metaTag, { color: PALETTE.purple }]}>📊 {r.difficulte}</Text>
-              <Text style={[styles.metaTag, { color: PALETTE.orange }]}>🥘 {(r.ingredients || []).length} ingr.</Text>
+            </VisuelCarte>
+            <View style={{ padding: 14 }}>
+              <Text style={styles.discoverTitre} numberOfLines={2}>{r.titre}</Text>
+              <View style={styles.pastilles}>
+                <View style={[styles.pastille, { backgroundColor: PALETTE.teal + '26', borderColor: PALETTE.teal + '66' }]}><Text style={{ color: PALETTE.teal, fontSize: 11, fontWeight: '700' }}>⏱ {r.temps}</Text></View>
+                <View style={[styles.pastille, { backgroundColor: PALETTE.purple + '26', borderColor: PALETTE.purple + '66' }]}><Text style={{ color: PALETTE.violet, fontSize: 11, fontWeight: '700' }}>📊 {r.difficulte}</Text></View>
+                <View style={[styles.pastille, { backgroundColor: PALETTE.orange + '26', borderColor: PALETTE.orange + '66' }]}><Text style={{ color: PALETTE.orange, fontSize: 11, fontWeight: '700' }}>🥘 {(r.ingredients || []).length}</Text></View>
+              </View>
             </View>
           </TouchableOpacity>
         ))}
@@ -190,6 +200,16 @@ const styles = StyleSheet.create({
   etapeText: { color: '#ccc', fontSize: 13, flex: 1, lineHeight: 20 },
   conseilBox: { backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 14, padding: 14, borderWidth: 1, marginTop: 16 },
   iaBadge: { backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 10, padding: 10, borderWidth: 1, marginBottom: 14 },
+  heroRecette: { borderRadius: 24, overflow: 'hidden', marginBottom: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.14)' },
+  heroTitre: { color: '#fff', fontSize: 22, fontWeight: '800', lineHeight: 28, marginTop: 8, textShadowColor: '#000', textShadowRadius: 8 },
+  discoverCard: { borderRadius: 22, overflow: 'hidden', marginBottom: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  discoverTitre: { color: '#fff', fontSize: 18, fontWeight: '800', lineHeight: 24 },
+  rangeeHaut: { position: 'absolute', top: 12, left: 12, right: 12, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
+  etoile: { width: 36, height: 36, borderRadius: 18, backgroundColor: 'rgba(5,5,15,0.55)', alignItems: 'center', justifyContent: 'center' },
+  badgeType: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99 },
+  badgeTypeTxt: { color: '#05050f', fontSize: 10, fontWeight: '900', letterSpacing: 1 },
+  pastilles: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 10 },
+  pastille: { paddingHorizontal: 10, paddingVertical: 4, borderRadius: 99, borderWidth: 1 },
   recetteCard: { backgroundColor: 'rgba(255,255,255,0.05)', borderRadius: 14, padding: 14, borderWidth: 1, marginBottom: 10 },
   recetteHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
   recetteTitre: { color: '#fff', fontSize: 14, fontWeight: '700', flex: 1 },

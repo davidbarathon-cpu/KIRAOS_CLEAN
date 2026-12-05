@@ -22,6 +22,8 @@ import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
 import { VerreView } from '../components/VerreView'; // LOT 105
+import { VisuelCarte } from '../components/VisuelCarte'; // LOT 115
+import { conserverPhoto } from '../utils/photoLocale'; // LOT 115
 import { getData, setData } from '../utils/storage';
 import { getAllApiKeys, getActiveAiProvider, AI_PROVIDERS } from '../utils/apiKeys';
 import { analyserPlante } from '../utils/plantAnalyzer';
@@ -140,11 +142,13 @@ export default function PotagerScreen({ navigation }) {
     }
   };
 
-  const enregistrerDansSuivi = () => {
+  const enregistrerDansSuivi = async () => {
     if (!resultat) return;
+    const photoGardee = await conserverPhoto(photoUri, 'plante'); // LOT 115
     const nomFinal = nomEdite.trim() || resultat.type_plante || 'Ma plante';
     const nouvelleEntreeHistorique = {
       date: new Date().toLocaleDateString('fr-FR'),
+      photo: photoGardee, // LOT 115
       score: resultat.score_sante,
       etatSante: resultat.etat_sante,
       besoinEau: resultat.besoin_eau,
@@ -162,6 +166,7 @@ export default function PotagerScreen({ navigation }) {
           eau: resultat.besoin_eau,
           prochain: resultat.besoin_eau === 'Urgent' ? 'Maintenant !' : resultat.besoin_eau === 'Élevé' ? 'Ce soir' : 'Dans 2-3 jours',
           c: COULEUR_EAU[resultat.besoin_eau] || p.c,
+          photo: photoGardee || p.photo || null, // LOT 115
           historique: [...(p.historique || []), nouvelleEntreeHistorique],
         };
       });
@@ -176,6 +181,7 @@ export default function PotagerScreen({ navigation }) {
         eau: resultat.besoin_eau,
         prochain: resultat.besoin_eau === 'Urgent' ? 'Maintenant !' : resultat.besoin_eau === 'Élevé' ? 'Ce soir' : 'Dans 2-3 jours',
         c: COULEUR_EAU[resultat.besoin_eau] || PALETTE.green,
+        photo: photoGardee, // LOT 115
         historique: [nouvelleEntreeHistorique],
       };
       persist([...plantes, nouvellePlante]);
@@ -507,20 +513,26 @@ export default function PotagerScreen({ navigation }) {
           </VerreView>
         )}
 
-        {plantes.map(p => (
-          <TouchableOpacity key={p.id} style={[styles.planteCard, { borderColor: p.c + '22' }]} onPress={() => setPlanteOuverte(p.id)} activeOpacity={0.85}>
-            <Text style={{ fontSize: 28 }}>{p.icon}</Text>
-            <View style={{ flex: 1 }}>
-              <Text style={styles.planteName}>{p.n}</Text>
-              <Text style={styles.planteMeta}>Besoin en eau : {p.eau}</Text>
-              <Text style={[styles.planteProchain, { color: p.c }]}>Prochain arrosage : {p.prochain}</Text>
-              <Text style={styles.planteHistCount}>
-                {(p.historique || []).length > 0 ? `🕘 ${p.historique.length} analyse${p.historique.length > 1 ? 's' : ''} — voir l'historique` : 'Aucune analyse — appuie pour en ajouter une'}
-              </Text>
-            </View>
-            <Text style={{ color: '#555566', fontSize: 16 }}>→</Text>
-          </TouchableOpacity>
-        ))}
+        {plantes.map(p => {
+          const derniere = [...(p.historique || [])].reverse().find(h => h.photo);
+          const photo = p.photo || derniere?.photo || null;
+          return (
+            <TouchableOpacity key={p.id} style={styles.discoverCard} onPress={() => setPlanteOuverte(p.id)} activeOpacity={0.9}>
+              <VisuelCarte couleur={p.c || PALETTE.green} emoji={p.icon || '🌿'} photo={photo} hauteur={150}>
+                <View style={[styles.badgeEau, { backgroundColor: p.c || PALETTE.green }]}>
+                  <Text style={styles.badgeEauTxt}>💧 {p.eau}</Text>
+                </View>
+                <Text style={styles.planteTitreGrand} numberOfLines={1}>{p.n}</Text>
+              </VisuelCarte>
+              <View style={{ padding: 14 }}>
+                <Text style={[styles.planteProchain, { color: p.c, fontSize: 13, fontWeight: '700' }]}>Prochain arrosage : {p.prochain}</Text>
+                <Text style={styles.planteHistCount}>
+                  {(p.historique || []).length > 0 ? `🕘 ${p.historique.length} analyse${p.historique.length > 1 ? 's' : ''} — voir l'historique →` : 'Aucune analyse — appuie pour en ajouter une →'}
+                </Text>
+              </View>
+            </TouchableOpacity>
+          );
+        })}
       </ScrollView>
     </View>
   );
@@ -571,6 +583,10 @@ const styles = StyleSheet.create({
   recommencerText: { color: '#888899', fontSize: 12 },
   suiviesHeaderRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 4 },
   ajoutManuelBox: { backgroundColor: 'rgba(255,255,255,0.03)', borderRadius: 14, padding: 14, borderWidth: 1, marginTop: 10 },
+  discoverCard: { borderRadius: 22, overflow: 'hidden', marginBottom: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
+  badgeEau: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, marginBottom: 6 },
+  badgeEauTxt: { color: '#05050f', fontSize: 11, fontWeight: '900' },
+  planteTitreGrand: { color: '#fff', fontSize: 21, fontWeight: '800', textShadowColor: '#000', textShadowRadius: 8 },
   planteCard: { flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: 'rgba(255,255,255,0.04)', borderRadius: 14, padding: 13, marginBottom: 9, borderWidth: 1 },
   planteName: { fontSize: 13, fontWeight: '600', color: '#fff' },
   planteMeta: { fontSize: 11, color: '#666677', marginTop: 2 },

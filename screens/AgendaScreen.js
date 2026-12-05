@@ -35,6 +35,7 @@ import { refreshKiraWidget } from '../utils/widgetUpdater';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreView } from '../components/VerreView'; // LOT 105
 
 const COLORS = [PALETTE.purple, PALETTE.pink, PALETTE.teal, PALETTE.orange, PALETTE.blue, PALETTE.magenta];
@@ -203,6 +204,7 @@ export default function AgendaScreen({ navigation }) {
       )}
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#A78BFA" emoji="📅" titre="Agenda" sous={"Tes événements, synchronisés avec Google Agenda et Kira"} />
         {events.length === 0 && (
           <Text style={styles.emptyText}>Aucun événement. Ajoute-en un ci-dessous !</Text>
         )}

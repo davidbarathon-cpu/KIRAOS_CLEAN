@@ -26,6 +26,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreView } from '../components/VerreView'; // LOT 105
 
 const DEFAULT_PARKING = {
@@ -228,6 +229,7 @@ export default function ParkingScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#22D3EE" emoji="🅿️" titre="Parking" sous={"Retrouve ta voiture et surveille le temps de stationnement"} />
         {parking.actif ? (
           <VerreView style={[styles.parkCard, { borderColor: PALETTE.cyan + '30' }]}>
             <View style={styles.parkHeader}>

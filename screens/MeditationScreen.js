@@ -13,6 +13,7 @@ import { BackButton, ProgressRing, SectionLabel } from '../components/Shared';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreView } from '../components/VerreView'; // LOT 105
 import { getData, setData } from '../utils/storage';
 import { programmerNotificationDansSecondes, annulerNotifications } from '../utils/notifications';
@@ -170,6 +171,7 @@ export default function MeditationScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#8B78FF" emoji="🧘" titre="Méditation" sous={"Des séances guidées pour souffler"} />
         <View style={styles.statsRow}>
           <VerreView style={styles.statBox}>
             <Text style={styles.statValue}>{stats.totalMinutes}</Text>

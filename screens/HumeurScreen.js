@@ -14,6 +14,7 @@ import { getData, setData } from '../utils/storage';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreView } from '../components/VerreView'; // LOT 105
 
 const CLE_HUMEUR = 'humeur_historique';
@@ -104,6 +105,7 @@ export default function HumeurScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#EC4899" emoji="😊" titre="Humeur" sous={"Comment te sens-tu aujourd'hui ?"} />
         <Text style={styles.question}>Comment te sens-tu aujourd'hui ?</Text>
 
         <View style={styles.humeursRow}>

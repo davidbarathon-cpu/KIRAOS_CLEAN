@@ -21,6 +21,7 @@ import { getActiveTraductionProvider, getAllApiKeys, setActiveTraductionProvider
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreView } from '../components/VerreView'; // LOT 105
 import { traduireTexte } from '../utils/translationCaller';
 
@@ -135,6 +136,7 @@ export default function TraductionScreen({ navigation }) {
       )}
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#2DD4BF" emoji="🌍" titre="Traduction" sous={"Écris ou dicte, Kira traduit"} />
         <View style={styles.langRow}>
           <TouchableOpacity style={[styles.langBtn, { borderColor: theme.accent + '40', backgroundColor: theme.accent + '10' }]} onPress={() => setShowLangPicker(showLangPicker === 'source' ? null : 'source')}>
             <Text style={{ color: '#fff', fontSize: 12, fontWeight: '600' }}>{labelLang(langSource)}</Text>

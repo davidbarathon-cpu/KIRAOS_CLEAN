@@ -25,6 +25,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreView } from '../components/VerreView'; // LOT 105
 
 const ICON_PAR_TYPE = { lumiere: '💡', prise: '🔌', thermostat: '🌡️', volet: '🪟', autre: '🏠' };
@@ -117,6 +118,7 @@ export default function DomotiqueScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#7C8CF8" emoji="🏠" titre="Maison connectée" sous={"Tes appareils, pièce par pièce"} />
         <VerreView style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
           <Text style={[styles.coachLabel, { color: '#94A3B8' }]}>🌟 Kira</Text>
           <Text style={styles.coachText}>

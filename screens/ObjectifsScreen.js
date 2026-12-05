@@ -13,6 +13,7 @@ import { BackButton, ProgressBar, SectionLabel } from '../components/Shared';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreView } from '../components/VerreView'; // LOT 105
 import { getData, setData } from '../utils/storage';
 
@@ -129,6 +130,7 @@ export default function ObjectifsScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#3EA6FF" emoji="🎯" titre="Objectifs" sous={"Suis ta progression, Kira t'encourage"} />
         {objectifs.length > 0 && (
           <VerreView style={[styles.resumeBox, { borderColor: theme.accent + '25' }]}>
             <Text style={styles.resumeText}>

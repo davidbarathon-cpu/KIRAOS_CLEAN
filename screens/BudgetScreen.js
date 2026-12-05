@@ -14,6 +14,7 @@ import { BackButton, ProgressBar, SectionLabel } from '../components/Shared';
 import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreLeger } from '../components/VerreView'; // LOT 106
 import { VerreView } from '../components/VerreView'; // LOT 105
 import { getData, setData } from '../utils/storage';
@@ -102,6 +103,7 @@ export default function BudgetScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#34D399" emoji="💰" titre="Budget" sous={"Tes dépenses du mois en un coup d'œil"} />
         <VerreView style={[styles.resumeBox, { borderColor: depassement ? PALETTE.pink + '40' : theme.accent + '25', backgroundColor: depassement ? 'rgba(255,101,132,0.08)' : theme.accent + '0d' }]}>
           <View style={styles.resumeHeader}>
             <Text style={styles.resumeMois}>{new Date().toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })}</Text>

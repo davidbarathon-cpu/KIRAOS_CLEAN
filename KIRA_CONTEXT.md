@@ -1957,3 +1957,8 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - components/BandeauModule.js : grand bandeau (dégradé + halos + gros emoji, titre, info clé) basé sur VisuelCarte.
 - Posé en tête de : Santé (pas · eau · sommeil), Notes (nombre de notes), Courses (à acheter / dans le panier), Horoscope (signe + date), Guitare & Chant (couleur et emoji selon l'onglet).
 - Pas encore fait : Météo, Parking, Traduction, Réveil, Domotique, Humeur, Minuteur, Méditation, Objectifs, Budget, Agenda, CuisineFavoris.
+
+## LOT 120 — 🟢 En ligne — Bandeaux Discover sur les autres modules (05/12/2026)
+- BandeauModule (lot 119) ajouté en tête de : Agenda, Parking, Traduction, Réveil, Domotique, Humeur, Méditation, Objectifs, Budget (sous-titres fixes, couleurs franches).
+- Pas de bandeau : Minuteur (pas de liste défilante), CuisineFavoris, Météo (a déjà son grand visuel), Potager/Actualités/Cuisine (déjà en cartes riches).
+- Non testé sur appareil.

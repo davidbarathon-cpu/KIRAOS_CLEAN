@@ -35,6 +35,7 @@ import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
+import { BandeauModule } from '../components/BandeauModule'; // LOT 119
 import { VerreView } from '../components/VerreView'; // LOT 105
 
 const JOURS = ['L', 'M', 'M', 'J', 'V', 'S', 'D'];
@@ -172,6 +173,7 @@ export default function ReveilScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur="#FACC15" emoji="⏰" titre="Réveil" sous={"Tes alarmes et le briefing de Kira au réveil"} />
         {!permissionOk && (
           <TouchableOpacity style={styles.permissionBanner} onPress={demanderPermissionSiBesoin}>
             <Text style={styles.permissionBannerText}>

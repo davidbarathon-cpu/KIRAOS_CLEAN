@@ -10,6 +10,7 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useState } from 'react';
 import {
   ActivityIndicator,
+  Dimensions,
   Image,
   Modal,
   RefreshControl,
@@ -23,7 +24,9 @@ import {
 import Svg, { Defs, LinearGradient, Rect, Stop } from 'react-native-svg';
 import { WebView } from 'react-native-webview';
 import { BackButton, Chip, KiraHeaderIcon } from '../components/Shared';
-import { getActualitesProvidersActifs, getAllApiKeys } from '../utils/apiKeys';
+import { AI_PROVIDERS, getActiveAiProvider, getActualitesProvidersActifs, getAllApiKeys } from '../utils/apiKeys';
+import { demanderAKira } from '../utils/aiCaller';
+import { arreterVoixKira, parlerAvecVoixKira } from '../utils/kiraVoix';
 import { getActualites } from '../utils/newsCaller';
 import { getData, setData } from '../utils/storage';
 import { getTheme, PALETTE } from '../utils/theme';
@@ -126,6 +129,44 @@ export default function ActualitesScreen({ navigation }) {
   const [providersActifs, setProvidersActifs] = useState([]);
   const [articleOuvert, setArticleOuvert] = useState(null); // article dont on affiche la WebView
   const [favoris, setFavoris] = useState([]); // LOT 111 — articles gardés (objets complets)
+  const [indexUne, setIndexUne] = useState(0); // LOT 112 — carrousel « À la une »
+  const [lecture, setLecture] = useState(false);
+  const [synthese, setSynthese] = useState('');
+  const [syntheseEnCours, setSyntheseEnCours] = useState(false);
+  const LARGEUR_UNE = Dimensions.get('window').width - 32;
+
+  useEffect(() => () => { arreterVoixKira(); }, []);
+
+  // Kira lit à voix haute (voix choisie dans Paramètres) ; un 2e appui arrête.
+  const lireAVoixHaute = async texte => {
+    if (lecture) { arreterVoixKira(); setLecture(false); return; }
+    await parlerAvecVoixKira(texte, { onDebut: () => setLecture(true), onFin: () => setLecture(false) });
+    setLecture(false);
+  };
+  const lireTitres = () => {
+    const base = (filtre === 'Favoris' ? favoris : articles).slice(0, 6);
+    if (!base.length) return;
+    lireAVoixHaute('Voici les actualités du moment. ' + base.map((a, i) => `${i + 1}. ${a.t}.`).join(' '));
+  };
+  const synthetiser = async () => {
+    const base = (filtre === 'Favoris' ? favoris : articles).slice(0, 8);
+    if (!base.length || syntheseEnCours) return;
+    setSyntheseEnCours(true);
+    try {
+      const provider = await getActiveAiProvider();
+      const keys = await getAllApiKeys();
+      const info = AI_PROVIDERS.find(p => p.id === provider);
+      const demande = "Fais-moi une synthèse orale très courte (4 phrases maximum, sans liste, ton chaleureux) de ces actualités :\n" +
+        base.map(a => `- ${a.t} (${a.src})`).join('\n');
+      const appState = { profil: (await getData('profil')) || {}, sante: {}, agenda: [], courses: [], notes: [], kiraState: 'flow' };
+      const { texte, source: src } = await demanderAKira(demande, appState, provider, provider ? keys[provider] : null, info?.modeleParDefaut);
+      if (src === 'live' && texte) { setSynthese(texte); lireAVoixHaute(texte); }
+      else setSynthese("Je n'ai pas pu joindre mon cerveau IA — vérifie ta clé dans Paramètres → API. En attendant, appuie sur « Écouter les titres ».");
+    } catch (e) {
+      setSynthese('Oups, la synthèse a échoué. Réessaie dans un instant.');
+    }
+    setSyntheseEnCours(false);
+  };
 
   useEffect(() => { getData('actus_favoris').then(f => setFavoris(Array.isArray(f) ? f : [])); }, []);
 
@@ -222,34 +263,60 @@ export default function ActualitesScreen({ navigation }) {
           refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} tintColor={theme.accent} />}
         >
           <VerreView style={[styles.coachBox, { backgroundColor: theme.accent + '10', borderColor: theme.accent + '25' }]}>
-            <Text style={[styles.coachLabel, { color: PALETTE.violet }]}>🌟 Kira — Synthèse</Text>
+            <Text style={[styles.coachLabel, { color: PALETTE.violet }]}>🌟 Kira — Actualités</Text>
             <Text style={styles.coachText}>
-              {source === 'live'
-                ? `${articles.length} articles trouvés via ${providersActifs.join(' + ')}. Appuie sur "Lire l'article complet" pour le voir sans quitter l'app !`
-                : "Configure NewsAPI et/ou GNews pour des actualités toujours à jour."}
+              {synthese || (source === 'live'
+                ? `${articles.length} articles via ${providersActifs.join(' + ')}. Je peux te les lire ou te les résumer !`
+                : 'Configure NewsAPI et/ou GNews pour des actualités toujours à jour.')}
             </Text>
+            <View style={styles.kiraBtns}>
+              <TouchableOpacity style={[styles.kiraBtn, { borderColor: theme.accent + '88' }]} onPress={lireTitres}>
+                <Text style={styles.kiraBtnTxt}>{lecture ? '⏹ Arrêter' : '🎙 Écouter les titres'}</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.kiraBtn, { borderColor: theme.accent + '88' }]} onPress={synthetiser} disabled={syntheseEnCours}>
+                {syntheseEnCours ? <ActivityIndicator color={theme.accent} size="small" /> : <Text style={styles.kiraBtnTxt}>✨ Synthèse de Kira</Text>}
+              </TouchableOpacity>
+            </View>
           </VerreView>
 
           {(() => {
             const liste = filtre === 'Favoris' ? favoris : articles;
-            const [une, ...reste] = liste;
+            const unes = liste.slice(0, 5);
+            const reste = liste.slice(5);
             return (
               <>
-                {une && (
-                  <TouchableOpacity activeOpacity={0.9} onPress={() => ouvrir(une)} style={styles.heroCard}>
-                    <PhotoActu article={une} hauteur={260}>
-                      <VoileBas hauteur={170} />
-                      <View style={{ padding: 16 }}>
-                        <View style={[styles.heroBadge, { backgroundColor: (une.c || '#6C63FF') + 'dd' }]}>
-                          <Text style={styles.heroBadgeTxt}>{(une.cat || 'Actu').toUpperCase()}</Text>
-                        </View>
-                        <Text style={styles.heroTitre} numberOfLines={3}>{une.t}</Text>
+                {unes.length > 0 && (
+                  <View style={{ marginBottom: 16 }}>
+                    <ScrollView
+                      horizontal
+                      showsHorizontalScrollIndicator={false}
+                      snapToInterval={LARGEUR_UNE + 12}
+                      decelerationRate="fast"
+                      onMomentumScrollEnd={e => setIndexUne(Math.round(e.nativeEvent.contentOffset.x / (LARGEUR_UNE + 12)))}
+                    >
+                      {unes.map((une, k) => (
+                        <TouchableOpacity key={une.id ?? k} activeOpacity={0.9} onPress={() => ouvrir(une)} style={[styles.heroCard, { width: LARGEUR_UNE, marginRight: 12, marginBottom: 0 }]}>
+                          <PhotoActu article={une} hauteur={260}>
+                            <VoileBas hauteur={170} />
+                            <View style={{ padding: 16 }}>
+                              <View style={[styles.heroBadge, { backgroundColor: (une.c || '#6C63FF') + 'dd' }]}>
+                                <Text style={styles.heroBadgeTxt}>{k === 0 ? 'À LA UNE · ' : ''}{(une.cat || 'Actu').toUpperCase()}</Text>
+                              </View>
+                              <Text style={styles.heroTitre} numberOfLines={3}>{une.t}</Text>
+                            </View>
+                          </PhotoActu>
+                          <View style={styles.heroPied}>
+                            <PiedArticle article={une} favori={estFavori(une)} onFavori={() => basculerFavori(une)} onPartager={() => partager(une)} />
+                          </View>
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+                    {unes.length > 1 && (
+                      <View style={styles.points}>
+                        {unes.map((_, k) => <View key={k} style={[styles.point, k === indexUne && { backgroundColor: theme.accent, width: 18 }]} />)}
                       </View>
-                    </PhotoActu>
-                    <View style={styles.heroPied}>
-                      <PiedArticle article={une} favori={estFavori(une)} onFavori={() => basculerFavori(une)} onPartager={() => partager(une)} />
-                    </View>
-                  </TouchableOpacity>
+                    )}
+                  </View>
                 )}
 
                 {reste.map((a, i) => (
@@ -318,6 +385,11 @@ const styles = StyleSheet.create({
   heroBadge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, marginBottom: 8 },
   heroBadgeTxt: { color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   heroTitre: { color: '#fff', fontSize: 21, fontWeight: '800', lineHeight: 27, textShadowColor: '#000', textShadowRadius: 8 },
+  kiraBtns: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  kiraBtn: { flex: 1, minHeight: 38, borderRadius: 99, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
+  kiraBtnTxt: { color: '#fff', fontSize: 12, fontWeight: '700' },
+  points: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 10 },
+  point: { width: 6, height: 6, borderRadius: 3, backgroundColor: 'rgba(255,255,255,0.25)' },
   heroPied: { paddingHorizontal: 14, paddingVertical: 10 },
   discoverCard: { borderRadius: 22, overflow: 'hidden', marginBottom: 16, backgroundColor: 'rgba(255,255,255,0.05)', borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)' },
   discoverTitre: { color: '#fff', fontSize: 17, fontWeight: '700', lineHeight: 23 },

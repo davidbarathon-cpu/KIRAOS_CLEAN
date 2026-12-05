@@ -1908,3 +1908,9 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - Sans photo (ou photo en erreur) : visuel dégradé aux couleurs de la catégorie + emoji. Nouveau filtre « Favoris » (articles gardés, stockés en local : clé `actus_favoris`, 60 max, sans réseau).
 - Aucun changement de newsCaller (les images `image` et dates `date` existaient déjà).
 - Non testé sur appareil. Idées : carrousel horizontal « À la une », résumé vocal Kira, sources préférées.
+
+## LOT 112 — 🟢 En ligne — Actualités : carrousel « À la une » + Kira lit / résume (05/12/2026)
+- Lot 111 validé par David (« vraiment beaucoup mieux »).
+- ActualitesScreen : les 5 premiers articles en carrousel horizontal pleine largeur (snap, points indicateurs), le reste en cartes Discover.
+- Boîte « 🌟 Kira — Actualités » : bouton « 🎙 Écouter les titres » (lit les 6 premiers titres avec la voix de Kira, kiraVoix.parlerAvecVoixKira ; 2e appui = stop) et « ✨ Synthèse de Kira » (demanderAKira avec les 8 premiers titres → 4 phrases max, affichée et lue ; si IA non configurée/échec : message d'aide, repli sur la lecture des titres). Lecture coupée en quittant l'écran.
+- Non testé sur appareil.

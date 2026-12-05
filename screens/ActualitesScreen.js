@@ -133,6 +133,9 @@ export default function ActualitesScreen({ navigation }) {
   const [lecture, setLecture] = useState(false);
   const [synthese, setSynthese] = useState('');
   const [syntheseEnCours, setSyntheseEnCours] = useState(false);
+  const [niveau, setNiveau] = useState('detaillee'); // LOT 114 — longueur de la synthèse
+  useEffect(() => { getData('actus_niveau_synthese').then(n => { if (n) setNiveau(n); }); }, []);
+  const choisirNiveau = async n => { setNiveau(n); await setData('actus_niveau_synthese', n); };
   const LARGEUR_UNE = Dimensions.get('window').width - 32;
 
   useEffect(() => () => { arreterVoixKira(); }, []);
@@ -149,15 +152,22 @@ export default function ActualitesScreen({ navigation }) {
     lireAVoixHaute('Voici les actualités du moment. ' + base.map((a, i) => `${i + 1}. ${a.t}.`).join(' '));
   };
   const synthetiser = async () => {
-    const base = (filtre === 'Favoris' ? favoris : articles).slice(0, 8);
+    const NIVEAUX = {
+      courte: { nb: 6, consigne: 'Fais-moi une synthèse orale courte : 4 phrases maximum, sans liste, ton chaleureux.' },
+      detaillee: { nb: 10, consigne: "Fais-moi une synthèse orale détaillée d'environ 10 à 12 phrases : regroupe les sujets par thème, donne pour chaque sujet important le contexte et les faits clés (qui, quoi, pourquoi, conséquences), sans liste à puces, ton chaleureux, comme une présentatrice qui parle à un ami." },
+      approfondie: { nb: 14, consigne: "Fais-moi une revue de presse orale approfondie d'environ 18 à 22 phrases : regroupe par thème, détaille les faits, les enjeux et les conséquences de chaque sujet important, termine par une courte conclusion. Sans liste à puces, ton chaleureux et vivant." },
+    };
+    const cfg = NIVEAUX[niveau] || NIVEAUX.detaillee;
+    const base = (filtre === 'Favoris' ? favoris : articles).slice(0, cfg.nb);
     if (!base.length || syntheseEnCours) return;
     setSyntheseEnCours(true);
     try {
       const provider = await getActiveAiProvider();
       const keys = await getAllApiKeys();
       const info = AI_PROVIDERS.find(p => p.id === provider);
-      const demande = "Fais-moi une synthèse orale très courte (4 phrases maximum, sans liste, ton chaleureux) de ces actualités :\n" +
-        base.map(a => `- ${a.t} (${a.src})`).join('\n');
+      const detail = a => (a.r && a.r !== 'Pas de résumé disponible.' ? ` — ${String(a.r).replace(/\s+/g, ' ').slice(0, 280)}` : '');
+      const demande = `${cfg.consigne} Le texte sera lu à voix haute : aucun emoji, aucun symbole. Appuie-toi uniquement sur ces articles (titre, source, résumé), sans inventer de faits :\n` +
+        base.map(a => `- ${a.t} (${a.src})${detail(a)}`).join('\n');
       const appState = { profil: (await getData('profil')) || {}, sante: {}, agenda: [], courses: [], notes: [], kiraState: 'flow' };
       const { texte, source: src } = await demanderAKira(demande, appState, provider, provider ? keys[provider] : null, info?.modeleParDefaut);
       if (src === 'live' && texte) { setSynthese(texte); lireAVoixHaute(texte); }
@@ -269,6 +279,13 @@ export default function ActualitesScreen({ navigation }) {
                 ? `${articles.length} articles via ${providersActifs.join(' + ')}. Je peux te les lire ou te les résumer !`
                 : 'Configure NewsAPI et/ou GNews pour des actualités toujours à jour.')}
             </Text>
+            <View style={styles.niveaux}>
+              {[['courte', 'Courte'], ['detaillee', 'Détaillée'], ['approfondie', 'Approfondie']].map(([id, label]) => (
+                <TouchableOpacity key={id} onPress={() => choisirNiveau(id)} style={[styles.niveauChip, niveau === id && { backgroundColor: theme.accent, borderColor: theme.accent }]}>
+                  <Text style={[styles.niveauTxt, niveau === id && { color: '#fff', fontWeight: '800' }]}>{label}</Text>
+                </TouchableOpacity>
+              ))}
+            </View>
             <View style={styles.kiraBtns}>
               <TouchableOpacity style={[styles.kiraBtn, { borderColor: theme.accent + '88' }]} onPress={lireTitres}>
                 <Text style={styles.kiraBtnTxt}>{lecture ? '⏹ Arrêter' : '🎙 Écouter les titres'}</Text>
@@ -385,7 +402,10 @@ const styles = StyleSheet.create({
   heroBadge: { alignSelf: 'flex-start', paddingHorizontal: 10, paddingVertical: 3, borderRadius: 99, marginBottom: 8 },
   heroBadgeTxt: { color: '#fff', fontSize: 10, fontWeight: '800', letterSpacing: 1 },
   heroTitre: { color: '#fff', fontSize: 21, fontWeight: '800', lineHeight: 27, textShadowColor: '#000', textShadowRadius: 8 },
-  kiraBtns: { flexDirection: 'row', gap: 8, marginTop: 12 },
+  niveaux: { flexDirection: 'row', gap: 6, marginTop: 12 },
+  niveauChip: { paddingHorizontal: 12, paddingVertical: 5, borderRadius: 99, borderWidth: 1, borderColor: 'rgba(255,255,255,0.18)' },
+  niveauTxt: { color: '#c9cae6', fontSize: 11 },
+  kiraBtns: { flexDirection: 'row', gap: 8, marginTop: 10 },
   kiraBtn: { flex: 1, minHeight: 38, borderRadius: 99, borderWidth: 1, alignItems: 'center', justifyContent: 'center', backgroundColor: 'rgba(255,255,255,0.06)' },
   kiraBtnTxt: { color: '#fff', fontSize: 12, fontWeight: '700' },
   points: { flexDirection: 'row', justifyContent: 'center', gap: 6, marginTop: 10 },

@@ -1920,3 +1920,8 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - Cause probable : `gemini-3.1-flash-tts-preview` est désormais « legacy » (Google recommande `gemini-3.8-flash-lite-tts` / `gemini-3.8-flash-tts`) et le 1er segment (jusqu'à 500 car.) dépassait souvent le délai de 8 s → repli sur la voix système (synthétique) après l'attente.
 - utils/kiraVoix.js : modèles essayés dans l'ordre [gemini-3.8-flash-lite-tts, gemini-3.1-flash-tts-preview] (le modèle qui répond est mémorisé) ; les modèles 3.8 renvoient un WAV complet (en-tête RIFF détecté → on n'ajoute plus d'en-tête) ; 1er segment COURT (~90 caractères) puis le reste pré-généré en parallèle ; délai de bascule 8 → 10 s.
 - Pistes si encore lent : essayer `gemini-3.8-flash-tts` (qualité max), ou mettre en cache les phrases fréquentes.
+
+## LOT 114 — 🟢 En ligne — Synthèse des actualités plus détaillée (05/12/2026)
+- Lot 113 validé (la voix fonctionne). David veut une synthèse plus longue et plus détaillée.
+- ActualitesScreen : trois niveaux au choix (puces Courte / Détaillée / Approfondie ; défaut Détaillée, mémorisé : clé `actus_niveau_synthese`). Courte = 6 articles, 4 phrases ; Détaillée = 10 articles, 10-12 phrases groupées par thème ; Approfondie = 14 articles, 18-22 phrases avec conclusion. L'IA reçoit titre + source + résumé (280 car.) de chaque article, avec consigne « n'invente rien » et « aucun emoji (lu à voix haute) ».
+- Limite : l'IA ne voit que les résumés fournis par NewsAPI/GNews, pas les articles entiers (piste : lire le contenu des pages, plus lourd).

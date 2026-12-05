@@ -21,6 +21,7 @@ import { getHoroscopeDuJour } from './horoscopeCaller';
 import { getActualites } from './newsCaller';
 import { getDictonDuJour } from './dictons';
 import { getSanteDuJour } from './santeManager';
+import { audioPrepareValide, preparerAudioPersistant, voixNaturelleDisponible } from './kiraVoix';
 
 const CLE_CACHE = 'briefing_matin_cache';
 
@@ -188,4 +189,83 @@ export async function preparerBriefingMatin({ forcer = false, onEtape } = {}) {
   const resultat = { date: dateDuJour(), texte, donnees, source, genereA: Date.now() };
   await setData(CLE_CACHE, resultat);
   return resultat;
+}
+
+
+// ═══════════════════════════════════════════
+//  LOT 121 — Préparation à l'avance (texte + voix)
+// ═══════════════════════════════════════════
+
+let audioEnPreparation = null; // évite deux générations en parallèle
+let autoDejaLance = false;
+
+/** Y a-t-il une voix naturelle (Gemini) pour préparer l'audio ? */
+export async function audioPreparable() {
+  return voixNaturelleDisponible();
+}
+
+/** Le briefing mémorisé a-t-il un audio prêt ? */
+export function briefingAAudioPret(briefing) {
+  return audioPrepareValide(briefing?.audio);
+}
+
+/**
+ * Génère l'audio du briefing donné et le range avec lui dans la mémoire du
+ * jour. Retourne le briefing mis à jour (ou tel quel si la voix naturelle n'est
+ * pas disponible). Une seule génération à la fois.
+ */
+export function preparerAudioDuBriefing(briefing, onProgres) {
+  if (!briefing?.texte) return Promise.resolve(briefing);
+  if (briefingAAudioPret(briefing)) return Promise.resolve(briefing);
+  if (audioEnPreparation) return audioEnPreparation;
+
+  audioEnPreparation = (async () => {
+    try {
+      if (!(await voixNaturelleDisponible())) return briefing;
+      const audio = await preparerAudioPersistant(briefing.texte, { onProgres });
+      const actuel = await getData(CLE_CACHE);
+      // on n'enregistre que si le briefing n'a pas été refait entre-temps
+      if (actuel && actuel.texte === briefing.texte) {
+        const maj = { ...actuel, audio };
+        await setData(CLE_CACHE, maj);
+        return maj;
+      }
+      return briefing;
+    } catch (e) {
+      console.warn('Audio du briefing non préparé:', e.message);
+      return briefing;
+    } finally {
+      audioEnPreparation = null;
+    }
+  })();
+  return audioEnPreparation;
+}
+
+export async function briefingAutoActive() {
+  const prefs = await getData('prefs');
+  return prefs?.briefingAuto !== false; // activé par défaut
+}
+
+export async function setBriefingAuto(actif) {
+  const prefs = (await getData('prefs')) || {};
+  await setData('prefs', { ...prefs, briefingAuto: !!actif });
+}
+
+/**
+ * À appeler à l'ouverture de l'appli : le matin (5 h – 12 h), si ce n'est pas
+ * déjà fait, prépare le texte puis la voix du briefing, en silence. Une seule
+ * fois par lancement de l'appli.
+ */
+export async function preparerBriefingAutomatiquement() {
+  if (autoDejaLance) return;
+  const h = new Date().getHours();
+  if (h < 5 || h >= 12) return;
+  if (!(await briefingAutoActive())) return;
+  autoDejaLance = true;
+  try {
+    const briefing = await preparerBriefingMatin({});
+    await preparerAudioDuBriefing(briefing);
+  } catch (e) {
+    console.warn('Préparation automatique du briefing échouée:', e.message);
+  }
 }

@@ -18,7 +18,7 @@ let n = 0;
  * @param {number}  hauteur  hauteur du bandeau
  * children : badges / titre posés par-dessus (en bas du bandeau par défaut)
  */
-export function VisuelCarte({ couleur = '#6C63FF', emoji = '✨', photo = null, hauteur = 150, children }) {
+export function VisuelCarte({ couleur = '#6C63FF', emoji = '✨', photo = null, hauteur = 150, onPhotoErreur, children }) {
   const id = `vc${++n}`;
   // LOT 117 — si la photo ne se charge pas (réseau, lien mort), on garde le bandeau emoji
   const [photoKO, setPhotoKO] = useState(false);
@@ -26,7 +26,7 @@ export function VisuelCarte({ couleur = '#6C63FF', emoji = '✨', photo = null, 
   return (
     <View style={{ height: hauteur, overflow: 'hidden', backgroundColor: couleur + '33' }}>
       {avecPhoto ? (
-        <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => setPhotoKO(true)} />
+        <Image source={{ uri: photo }} style={StyleSheet.absoluteFill} resizeMode="cover" onError={() => { setPhotoKO(true); onPhotoErreur?.(photo); }} />
       ) : (
         <Svg width="100%" height={hauteur} style={StyleSheet.absoluteFill}>
           <Defs>

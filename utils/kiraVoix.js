@@ -42,7 +42,7 @@
 // ═══════════════════════════════════════════
 
 import { createAudioPlayer } from 'expo-audio';
-import { File, Paths } from 'expo-file-system';
+import { Directory, File, Paths } from 'expo-file-system';
 import * as Speech from 'expo-speech';
 import { getAllApiKeys } from './apiKeys';
 import { getData, setData } from './storage';
@@ -169,7 +169,7 @@ function segmentsAvecDebutCourt(texte) {
  * Retourne l'URI du fichier généré, ou null si indisponible pour une raison
  * quelconque (pas de clé, erreur réseau, réponse inattendue...) — jamais
  * d'exception qui remonte, le repli est toujours géré par l'appelant. */
-async function genererAudioGeminiUneFois(texte, indexSegment) {
+async function genererAudioGeminiUneFois(texte, indexSegment, cible = null) {
   const keys = await getAllApiKeys();
   const apiKey = keys?.gemini;
   if (!apiKey) return null;
@@ -216,7 +216,8 @@ async function genererAudioGeminiUneFois(texte, indexSegment) {
     // LOT 91 — un nom de fichier par segment (pas toujours le même), pour
     // que le pré-chargement du segment suivant n'écrase jamais le fichier
     // que le lecteur audio est potentiellement encore en train de lire.
-    const fichier = new File(Paths.cache, `kira_voix_${indexSegment % 5}.wav`);
+    // LOT 121 — `cible` : fichier durable (briefing préparé à l'avance) ; sinon cache temporaire
+    const fichier = cible || new File(Paths.cache, `kira_voix_${indexSegment % 5}.wav`);
     try { await fichier.delete(); } catch (e) { /* n'existait pas encore, rien à faire */ }
     await fichier.create();
     await fichier.write(octetsWav);
@@ -229,11 +230,11 @@ async function genererAudioGeminiUneFois(texte, indexSegment) {
 /** LOT 116 — même chose, avec UNE nouvelle tentative après 1,5 s si Gemini a
  * échoué (limite de débit momentanée, coup de réseau) : évite de basculer
  * sur la voix du téléphone pour un simple hoquet. */
-async function genererAudioGemini(texte, indexSegment) {
-  const premier = await genererAudioGeminiUneFois(texte, indexSegment);
+async function genererAudioGemini(texte, indexSegment, cible = null) {
+  const premier = await genererAudioGeminiUneFois(texte, indexSegment, cible);
   if (premier) return premier;
   await new Promise(r => setTimeout(r, 1500));
-  return genererAudioGeminiUneFois(texte, indexSegment);
+  return genererAudioGeminiUneFois(texte, indexSegment, cible);
 }
 
 /** Joue un fichier audio local et attend la fin de la lecture (Promise).
@@ -371,4 +372,62 @@ export function arreterVoixKira() {
 
 export function voixKiraEnCours() {
   return enCoursDeLecture;
+}
+
+
+// ═══════════════════════════════════════════
+//  LOT 121 — Audio PRÉPARÉ À L'AVANCE (briefing du matin)
+//  On génère tous les segments d'un texte une bonne fois, dans des fichiers
+//  durables du téléphone (dossier de l'appli, jamais envoyés ailleurs). La
+//  lecture démarre ensuite instantanément et sans coupure possible.
+// ═══════════════════════════════════════════
+
+/** Génère l'audio de tout le texte (2 segments à la fois pour ménager la limite
+ * de débit de Gemini). Retourne { segments, uris } ; une uri est null si ce
+ * segment a échoué (il sera alors lu avec la voix du téléphone). */
+export async function preparerAudioPersistant(texte, { dossier = 'briefing_audio', onProgres } = {}) {
+  const segments = segmentsAvecDebutCourt(texte);
+  const rep = new Directory(Paths.document, dossier);
+  if (!rep.exists) rep.create({ idempotent: true });
+  const uris = new Array(segments.length).fill(null);
+  let suivant = 0;
+  let faits = 0;
+  const ouvrier = async () => {
+    while (true) {
+      const i = suivant++;
+      if (i >= segments.length) return;
+      uris[i] = await genererAudioGemini(segments[i], i, new File(rep, `seg_${i}.wav`));
+      faits += 1;
+      onProgres?.(faits, segments.length);
+    }
+  };
+  await Promise.all([ouvrier(), ouvrier()]);
+  return { segments, uris };
+}
+
+/** Vrai si tous les fichiers audio préparés existent encore sur le téléphone. */
+export function audioPrepareValide(prep) {
+  try {
+    return !!prep?.uris?.length && prep.uris.length === prep.segments?.length && prep.uris.every(u => u && new File(u).exists);
+  } catch (e) {
+    return false;
+  }
+}
+
+/** Lit un audio préparé (voir preparerAudioPersistant), segment après segment. */
+export async function parlerDepuisAudioPrepare(prep, { onDebut, onFin } = {}) {
+  arreterVoixKira();
+  const session = ++sessionActuelle;
+  enCoursDeLecture = true;
+  onDebut?.();
+  for (let i = 0; i < prep.segments.length; i++) {
+    if (session !== sessionActuelle) return; // annulé entre-temps
+    const uri = prep.uris[i];
+    if (uri) await jouerFichierEtAttendre(uri, session);
+    else await directParExpoSpeech(prep.segments[i], session);
+  }
+  if (session === sessionActuelle) {
+    enCoursDeLecture = false;
+    onFin?.();
+  }
 }

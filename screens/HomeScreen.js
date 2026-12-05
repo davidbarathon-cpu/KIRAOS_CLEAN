@@ -38,6 +38,7 @@ import { cacherMeteoPourWidget, refreshKiraWidget } from '../utils/widgetUpdater
 import { genererTexteBriefing, genererTexteBriefingSoir, lireBriefing } from '../utils/kiraBriefing';
 import { getResumeActivitePourBriefing } from '../utils/kiraActiviteRecente'; // LOT 74
 import { getDictonDuJour } from '../utils/dictons';
+import { preparerBriefingAutomatiquement } from '../utils/briefingMatin'; // LOT 121
 import { yATilDesNouveautesNonVues } from '../utils/nouveautes'; // LOT 85
 
 const TOUS_MODULES = [
@@ -145,6 +146,14 @@ export default function HomeScreen({ navigation }) {
 
   useEffect(() => {
     getData('prefs').then(p => setModeEco(!!p?.modeEco));
+  }, []);
+
+  // LOT 121 — le matin, prépare en silence le briefing (texte + voix) pour
+  // qu'il soit prêt à lire dès que tu l'ouvres. Attend 8 s que l'accueil soit
+  // bien chargé (météo, mise à jour) avant de lancer les appels réseau.
+  useEffect(() => {
+    const t = setTimeout(() => { preparerBriefingAutomatiquement(); }, 8000);
+    return () => clearTimeout(t);
   }, []);
 
   useEffect(() => {

@@ -13,7 +13,8 @@
 
 import { getData, setData } from './storage';
 
-const CLE_CACHE = 'photos_plats_cache';
+const CLE_CACHE = 'photos_plats_cache_v2'; // v2 : repart de zéro (l'ancien cache pouvait contenir des « rien trouvé » à tort)
+const DUREE_ECHEC_MS = 24 * 3600 * 1000; // un « rien trouvé » est retenté après 24 h
 const MAX_ENTREES_CACHE = 300;
 const DELAI_MAX_MS = 7000;
 
@@ -53,30 +54,54 @@ export function requetesPourPlat(recette) {
   return [...new Set(requetes.map(r => r.trim()).filter(Boolean))].slice(0, 4);
 }
 
-async function chercherUneRequete(requete) {
-  const url =
-    'https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search' +
-    `&gsrsearch=${encodeURIComponent(requete)}&gsrlimit=6&gsrnamespace=0` +
-    '&prop=pageimages&piprop=thumbnail&pithumbsize=800&pilimit=6';
+// ── Diagnostic (affiché en petit dans l'écran Cuisine) ──
+const diag = { essais: 0, trouvees: 0, vides: 0, erreur: null, imagesKO: 0, exemple: null };
+export function getDiagPhotos() { return { ...diag }; }
+export function signalerImageKO(url) { diag.imagesKO += 1; diag.exemple = url; }
 
+async function appelApi(url) {
   const controle = new AbortController();
   const minuteur = setTimeout(() => controle.abort(), DELAI_MAX_MS);
   try {
     const reponse = await fetch(url, { signal: controle.signal, headers: { 'Api-User-Agent': 'KiraOS/1.1 (appli personnelle)' } });
-    if (!reponse.ok) throw new Error(`Wikipédia ${reponse.status}`);
-    const json = await reponse.json();
-    const pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
-    const bonne = pages.find(p => {
-      const t = p.thumbnail;
-      if (!t?.source || (t.width || 0) < 400) return false;
-      if (/\.svg/i.test(t.source)) return false; // schémas, logos, cartes
-      if (/homonymie/i.test(p.title || '')) return false;
-      return true;
-    });
-    return bonne ? bonne.thumbnail.source : null;
+    if (!reponse.ok) throw new Error(`HTTP ${reponse.status}`);
+    return await reponse.json();
   } finally {
     clearTimeout(minuteur);
   }
+}
+
+// Source 1 : image principale des articles Wikipédia correspondants
+async function viaWikipedia(requete) {
+  const json = await appelApi(
+    'https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search' +
+    `&gsrsearch=${encodeURIComponent(requete)}&gsrlimit=6&gsrnamespace=0` +
+    '&prop=pageimages&piprop=thumbnail&pithumbsize=800&pilimit=6'
+  );
+  const pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
+  const bonne = pages.find(p => {
+    const t = p.thumbnail;
+    if (!t?.source || (t.width || 0) < 400) return false;
+    if (/\.svg/i.test(t.source)) return false; // schémas, logos, cartes
+    if (/homonymie/i.test(p.title || '')) return false;
+    return true;
+  });
+  return bonne ? bonne.thumbnail.source : null;
+}
+
+// Source 2 : photos libres de Wikimedia Commons (fichiers JPEG seulement)
+async function viaCommons(requete) {
+  const json = await appelApi(
+    'https://commons.wikimedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search' +
+    `&gsrsearch=${encodeURIComponent(requete + ' filetype:bitmap')}&gsrnamespace=6&gsrlimit=8` +
+    '&prop=imageinfo&iiprop=url|size|mime&iiurlwidth=800'
+  );
+  const pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
+  for (const p of pages) {
+    const info = p.imageinfo?.[0];
+    if (info?.mime === 'image/jpeg' && (info.width || 0) >= 600 && info.thumburl) return info.thumburl;
+  }
+  return null;
 }
 
 /**
@@ -89,24 +114,38 @@ export async function trouverPhotoPlat(recette) {
   if (!cle) return null;
 
   const cache = (await getData(CLE_CACHE)) || {};
-  if (Object.prototype.hasOwnProperty.call(cache, cle)) return cache[cle];
-
-  let trouvee = null;
-  let reseauOk = false;
-  for (const requete of requetesPourPlat(recette)) {
-    try {
-      trouvee = await chercherUneRequete(requete);
-      reseauOk = true;
-      if (trouvee) break;
-    } catch (e) {
-      // réseau coupé ou lent : on arrête là, sans mémoriser d'échec
-      if (!reseauOk) throw e;
-    }
+  const entree = cache[cle];
+  if (entree) {
+    if (entree.u) return entree.u;
+    if (Date.now() - (entree.t || 0) < DUREE_ECHEC_MS) return null;
   }
 
+  diag.essais += 1;
+  let trouvee = null;
+  let erreurs = 0;
+  let tentatives = 0;
+  const sources = [viaWikipedia, viaCommons];
+  for (const source of sources) {
+    for (const requete of requetesPourPlat(recette)) {
+      tentatives += 1;
+      try {
+        trouvee = await source(requete);
+        if (trouvee) break;
+      } catch (e) {
+        erreurs += 1;
+        diag.erreur = `${source === viaWikipedia ? 'Wikipédia' : 'Commons'} : ${e.message}`;
+      }
+    }
+    if (trouvee) break;
+  }
+
+  // Tout a échoué à cause du réseau : on ne mémorise rien, on réessaiera
+  if (!trouvee && erreurs === tentatives) throw new Error(diag.erreur || 'réseau');
+
+  if (trouvee) diag.trouvees += 1; else diag.vides += 1;
   const cles = Object.keys(cache);
   if (cles.length >= MAX_ENTREES_CACHE) delete cache[cles[0]];
-  cache[cle] = trouvee;
+  cache[cle] = { u: trouvee, t: Date.now() };
   await setData(CLE_CACHE, cache);
   return trouvee;
 }

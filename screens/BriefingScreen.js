@@ -6,12 +6,12 @@
 
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
-import { BackButton, SectionLabel } from '../components/Shared';
+import { BackButton, SectionLabel, Toggle } from '../components/Shared';
 import { FondModule } from '../components/FondModule';
 import { VerreView } from '../components/VerreView';
 import { VisuelCarte } from '../components/VisuelCarte';
-import { preparerBriefingMatin } from '../utils/briefingMatin';
-import { arreterVoixKira, parlerAvecVoixKira } from '../utils/kiraVoix';
+import { audioPreparable, briefingAAudioPret, briefingAutoActive, preparerAudioDuBriefing, preparerBriefingMatin, setBriefingAuto } from '../utils/briefingMatin';
+import { arreterVoixKira, parlerAvecVoixKira, parlerDepuisAudioPrepare } from '../utils/kiraVoix';
 import { useKiraTheme } from '../utils/useTheme';
 
 const C = { meteo: '#3EA6FF', agenda: '#A78BFA', horoscope: '#FF5FA2', actus: '#FFB020', dicton: '#2DD4BF', kira: '#FFB020' };
@@ -39,6 +39,23 @@ export default function BriefingScreen({ navigation }) {
   const [etape, setEtape] = useState('Kira prépare ton briefing…');
   const [enLecture, setEnLecture] = useState(false);
   const actif = useRef(true);
+  const [audioEtat, setAudioEtat] = useState('aucun'); // 'aucun' | 'preparation' | 'pret'
+  const [progres, setProgres] = useState(null);
+  const [auto, setAuto] = useState(true);
+
+  useEffect(() => { briefingAutoActive().then(setAuto); }, []);
+
+  // LOT 121 — prépare la voix en tâche de fond pour une lecture instantanée
+  const lancerAudio = useCallback(async b => {
+    if (!b) return;
+    if (briefingAAudioPret(b)) { setAudioEtat('pret'); return; }
+    if (!(await audioPreparable())) { setAudioEtat('aucun'); return; }
+    setAudioEtat('preparation');
+    setProgres(null);
+    const maj = await preparerAudioDuBriefing(b, (f, t) => actif.current && setProgres({ f, t }));
+    if (!actif.current) return;
+    if (briefingAAudioPret(maj)) { setBriefing(maj); setAudioEtat('pret'); } else setAudioEtat('aucun');
+  }, []);
 
   const charger = useCallback(async (forcer = false) => {
     arreterVoixKira();
@@ -46,12 +63,12 @@ export default function BriefingScreen({ navigation }) {
     setChargement(true);
     try {
       const b = await preparerBriefingMatin({ forcer, onEtape: t => actif.current && setEtape(t) });
-      if (actif.current) setBriefing(b);
+      if (actif.current) { setBriefing(b); lancerAudio(b); }
     } catch (e) {
       console.warn('Briefing impossible:', e);
     }
     if (actif.current) setChargement(false);
-  }, []);
+  }, [lancerAudio]);
 
   useEffect(() => {
     actif.current = true;
@@ -62,10 +79,13 @@ export default function BriefingScreen({ navigation }) {
   const basculerLecture = () => {
     if (enLecture) { arreterVoixKira(); setEnLecture(false); return; }
     if (!briefing?.texte) return;
-    parlerAvecVoixKira(briefing.texte, {
+    const rappels = {
       onDebut: () => actif.current && setEnLecture(true),
       onFin: () => actif.current && setEnLecture(false),
-    });
+    };
+    // audio préparé à l'avance : démarrage instantané ; sinon génération à la volée
+    if (briefingAAudioPret(briefing)) parlerDepuisAudioPrepare(briefing.audio, rappels);
+    else parlerAvecVoixKira(briefing.texte, rappels);
   };
 
   const d = briefing?.donnees;
@@ -110,6 +130,8 @@ export default function BriefingScreen({ navigation }) {
             <Text style={styles.source}>
               {briefing.source === 'ia' ? '✨ Rédigé par Kira avec tes données du jour' : '📋 Version simple — configure une IA dans Paramètres → API pour un briefing rédigé par Kira'}
             </Text>
+            {audioEtat === 'pret' && <Text style={[styles.source, { color: '#2DD4BF', marginTop: -8 }]}>🎧 Voix prête : lecture immédiate, sans attente</Text>}
+            {audioEtat === 'preparation' && <Text style={[styles.source, { color: '#FFB020', marginTop: -8 }]}>🎧 Préparation de la voix{progres ? ` ${progres.f}/${progres.t}` : '…'} (tu peux déjà lire le texte)</Text>}
 
             <Bloc emoji="💬" titre="Le mot de Kira" couleur={C.kira}>
               <Text style={styles.texte} selectable>{briefing.texte}</Text>
@@ -156,6 +178,13 @@ export default function BriefingScreen({ navigation }) {
                 {d.dicton.a ? <Text style={styles.auteur}>— {d.dicton.a}</Text> : null}
               </Bloc>
             ) : null}
+            <View style={styles.autoLigne}>
+              <View style={{ flex: 1 }}>
+                <Text style={styles.autoTitre}>Préparer le briefing chaque matin</Text>
+                <Text style={styles.autoSous}>Dès que tu ouvres Kira entre 5 h et 12 h, le texte et la voix sont prêts d'avance.</Text>
+              </View>
+              <Toggle value={auto} onChange={v => { setAuto(v); setBriefingAuto(v); }} color={C.kira} />
+            </View>
           </>
         )}
       </ScrollView>
@@ -189,6 +218,9 @@ const styles = StyleSheet.create({
   heureTag: { width: 48, fontSize: 13, fontWeight: '800' },
   puce: { fontSize: 9, marginTop: 5 },
   ligneTxt: { color: '#e8e8f4', fontSize: 13, flex: 1, lineHeight: 19 },
+  autoLigne: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, padding: 14, borderRadius: 16, borderWidth: 1, borderColor: 'rgba(255,255,255,0.12)', backgroundColor: 'rgba(255,255,255,0.04)' },
+  autoTitre: { color: '#fff', fontSize: 13, fontWeight: '700' },
+  autoSous: { color: '#8a8ba8', fontSize: 11, marginTop: 2, lineHeight: 15 },
   citation: { color: '#fff', fontSize: 16, fontStyle: 'italic', lineHeight: 24 },
   auteur: { color: '#9a9bb8', fontSize: 12, marginTop: 6 },
 });

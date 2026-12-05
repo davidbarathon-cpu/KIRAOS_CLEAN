@@ -12,7 +12,7 @@ import { FondModule } from '../components/FondModule'; // LOT 103
 import { VerreView } from '../components/VerreView'; // LOT 105
 import { VisuelCarte } from '../components/VisuelCarte'; // LOT 115
 import { couleurPlat, emojiPlat } from '../utils/emojiPlat'; // LOT 115
-import { trouverPhotoPlat } from '../utils/photoPlat'; // LOT 117
+import { getDiagPhotos, signalerImageKO, trouverPhotoPlat } from '../utils/photoPlat'; // LOT 117
 
 export default function CuisineScreen({ navigation }) {
   const theme = useKiraTheme();
@@ -51,6 +51,7 @@ export default function CuisineScreen({ navigation }) {
 
   // LOT 117 — cherche une vraie photo pour chaque recette (une à la fois, en
   // tâche de fond : la liste s'affiche tout de suite, les photos arrivent après).
+  const [diagPhotos, setDiagPhotos] = useState(null);
   const cleRecettes = recettes.map(r => r.titre).join('|');
   useEffect(() => {
     let annule = false;
@@ -59,10 +60,11 @@ export default function CuisineScreen({ navigation }) {
         const r = recettes[i];
         if (r.photo !== undefined) continue; // déjà traitée (url ou null)
         let url = null;
-        try { url = await trouverPhotoPlat(r); } catch (e) { continue; } // réseau coupé : on réessaiera plus tard
+        try { url = await trouverPhotoPlat(r); } catch (e) { setDiagPhotos(getDiagPhotos()); continue; } // réseau coupé : on réessaiera plus tard
         if (annule) return;
         setRecettes(prev => prev.map((x, k) => (k === i && x.titre === r.titre ? { ...x, photo: url } : x)));
       }
+      if (!annule) setDiagPhotos(getDiagPhotos());
     })();
     return () => { annule = true; };
   }, [cleRecettes]);
@@ -103,7 +105,7 @@ export default function CuisineScreen({ navigation }) {
         </View>
         <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
           <View style={styles.heroRecette}>
-            <VisuelCarte couleur={couleurPlat(r.type)} emoji={emojiPlat(r.titre, r.type)} photo={r.photo} hauteur={190}>
+            <VisuelCarte couleur={couleurPlat(r.type)} emoji={emojiPlat(r.titre, r.type)} photo={r.photo} onPhotoErreur={signalerImageKO} hauteur={190}>
               {r.type && <View style={[styles.badgeType, { backgroundColor: couleurPlat(r.type) }]}><Text style={styles.badgeTypeTxt}>{r.type.toUpperCase()}</Text></View>}
               <Text style={styles.heroTitre} numberOfLines={2}>{r.titre}</Text>
             </VisuelCarte>
@@ -171,7 +173,7 @@ export default function CuisineScreen({ navigation }) {
         )}
         {recettes.map((r, i) => (
           <TouchableOpacity key={i} style={styles.discoverCard} onPress={() => setRecipeIdx(i)} activeOpacity={0.9}>
-            <VisuelCarte couleur={couleurPlat(r.type)} emoji={emojiPlat(r.titre, r.type)} photo={r.photo} hauteur={150}>
+            <VisuelCarte couleur={couleurPlat(r.type)} emoji={emojiPlat(r.titre, r.type)} photo={r.photo} onPhotoErreur={signalerImageKO} hauteur={150}>
               <View style={styles.rangeeHaut}>
                 {r.type ? <View style={[styles.badgeType, { backgroundColor: couleurPlat(r.type) }]}><Text style={styles.badgeTypeTxt}>{r.type.toUpperCase()}</Text></View> : <View />}
                 <TouchableOpacity onPress={() => handleToggleFavori(r)} hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }} style={styles.etoile}>
@@ -189,6 +191,11 @@ export default function CuisineScreen({ navigation }) {
             </View>
           </TouchableOpacity>
         ))}
+        {diagPhotos ? (
+          <Text style={{ color: '#666677', fontSize: 10, textAlign: 'center', marginTop: 6 }}>
+            📷 Photos : {diagPhotos.trouvees} trouvée(s), {diagPhotos.vides} introuvable(s){diagPhotos.imagesKO ? `, ${diagPhotos.imagesKO} non chargée(s)` : ''}{diagPhotos.erreur ? ` · ${diagPhotos.erreur}` : ''}
+          </Text>
+        ) : null}
         <TouchableOpacity
           style={[styles.refreshBtn, { borderColor: theme.accent + '44' }]}
           onPress={() => charger(true)}

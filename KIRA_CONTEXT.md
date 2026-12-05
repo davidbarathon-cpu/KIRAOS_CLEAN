@@ -1931,3 +1931,10 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - Cuisine : liste des recettes en grandes cartes (bandeau 150 px, badge type, ⭐ en pastille ronde, titre 18 px, pastilles temps/difficulté/ingrédients) ; fiche recette avec bandeau héros 190 px.
 - Potager : cartes plantes en grand (photo de la dernière analyse, sinon bandeau vert + 🌿), badge « 💧 besoin en eau » à la couleur de l'urgence, nom en grand. Les photos analysées sont désormais CONSERVÉES (utils/photoLocale.js → dossier de l'appli `photos/`, local uniquement ; SDK 56 : File.copy est asynchrone, donc `await`). Les anciennes plantes (sans photo enregistrée) gardent le bandeau emoji ; la photo apparaît dès la prochaine analyse.
 - Non testé sur appareil. Suite possible : Guitare, Santé, Notes, Courses en cartes riches ; CuisineFavoris.
+
+## LOT 116 — 🟢 En ligne — Voix de Kira : plus de coupures pendant les longues lectures (05/12/2026)
+- Retour de David : synthèse « Approfondie » = celle qu'il préfère pour sa routine matinale ; mais la voix s'arrête quelques secondes, plusieurs fois, vers la moitié.
+- Cause : un seul segment pré-généré d'avance ; quand Gemini mettait plus longtemps à générer un segment (~500 car.) qu'il n'en fallait pour lire le précédent, la lecture attendait.
+- utils/kiraVoix.js : segments plus courts (350 car. max), fenêtre de pré-génération de 2 segments d'avance (en parallèle), 1 nouvelle tentative après 1,5 s en cas d'échec avant de basculer sur la voix système, rotation de 5 fichiers audio temporaires (au lieu de 2) pour que la génération en avance n'écrase jamais un fichier en lecture.
+- Risque connu : si l'API Gemini limite le débit (erreur 429), les requêtes parallèles peuvent échouer → un segment lu avec la voix du téléphone. À surveiller ; sinon AVANCE = 1.
+- Piste routine matinale : générer la synthèse + l'audio à l'avance (au réveil) pour une lecture immédiate et sans coupure.

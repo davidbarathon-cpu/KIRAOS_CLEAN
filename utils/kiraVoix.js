@@ -55,7 +55,7 @@ const CLE_VOIX_CHOISIE = 'kira_voix_gemini_nom';
 const MODELES_TTS = ['gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview'];
 let modeleTtsMemorise = null;
 const VOIX_PAR_DEFAUT = 'Sulafat';
-const TAILLE_SEGMENT_MAX = 500; // caractères — bien sous les limites documentées
+const TAILLE_SEGMENT_MAX = 350; // caractères — bien sous les limites documentées
 const DELAI_MAX_PREMIER_SEGMENT_MS = 10000; // au-delà, on abandonne Gemini pour ce message
 
 // Sélection restreinte parmi les 30 voix du catalogue Gemini — celles qui
@@ -169,7 +169,7 @@ function segmentsAvecDebutCourt(texte) {
  * Retourne l'URI du fichier généré, ou null si indisponible pour une raison
  * quelconque (pas de clé, erreur réseau, réponse inattendue...) — jamais
  * d'exception qui remonte, le repli est toujours géré par l'appelant. */
-async function genererAudioGemini(texte, indexSegment) {
+async function genererAudioGeminiUneFois(texte, indexSegment) {
   const keys = await getAllApiKeys();
   const apiKey = keys?.gemini;
   if (!apiKey) return null;
@@ -216,7 +216,7 @@ async function genererAudioGemini(texte, indexSegment) {
     // LOT 91 — un nom de fichier par segment (pas toujours le même), pour
     // que le pré-chargement du segment suivant n'écrase jamais le fichier
     // que le lecteur audio est potentiellement encore en train de lire.
-    const fichier = new File(Paths.cache, `kira_voix_${indexSegment % 2}.wav`);
+    const fichier = new File(Paths.cache, `kira_voix_${indexSegment % 5}.wav`);
     try { await fichier.delete(); } catch (e) { /* n'existait pas encore, rien à faire */ }
     await fichier.create();
     await fichier.write(octetsWav);
@@ -224,6 +224,16 @@ async function genererAudioGemini(texte, indexSegment) {
   } catch (e) {
     return null;
   }
+}
+
+/** LOT 116 — même chose, avec UNE nouvelle tentative après 1,5 s si Gemini a
+ * échoué (limite de débit momentanée, coup de réseau) : évite de basculer
+ * sur la voix du téléphone pour un simple hoquet. */
+async function genererAudioGemini(texte, indexSegment) {
+  const premier = await genererAudioGeminiUneFois(texte, indexSegment);
+  if (premier) return premier;
+  await new Promise(r => setTimeout(r, 1500));
+  return genererAudioGeminiUneFois(texte, indexSegment);
 }
 
 /** Joue un fichier audio local et attend la fin de la lecture (Promise).
@@ -315,24 +325,30 @@ export async function parlerAvecVoixKira(texte, { onDebut, onFin } = {}) {
     return;
   }
 
-  let audioSuivant = premierSegmentPromesse;
+  // LOT 116 — pré-génération « en fenêtre » : pendant qu'un segment est lu, les
+  // DEUX suivants sont déjà en cours de génération. Avant, un seul segment
+  // d'avance : si Gemini mettait plus de temps à générer un segment qu'il n'en
+  // fallait pour lire le précédent, la voix s'arrêtait quelques secondes.
+  const AVANCE = 2;
+  const audios = [premierSegmentPromesse];
+  const lancerJusqua = jusquIndex => {
+    for (let k = audios.length; k <= Math.min(jusquIndex, segments.length - 1); k++) {
+      audios[k] = genererAudioGemini(segments[k], k);
+    }
+  };
+  lancerJusqua(AVANCE);
+
   for (let i = 0; i < segments.length; i++) {
     if (session !== sessionActuelle) return; // annulé entre-temps
 
-    const uri = await audioSuivant;
-
-    // Pré-charge le segment suivant EN PARALLÈLE de la lecture de celui-ci,
-    // pour qu'il n'y ait pas de blanc à l'enchaînement.
-    if (i + 1 < segments.length) {
-      audioSuivant = genererAudioGemini(segments[i + 1], i + 1);
-    }
+    const uri = await audios[i];
+    lancerJusqua(i + 1 + AVANCE);
 
     if (uri) {
       await jouerFichierEtAttendre(uri, session);
     } else {
-      // Échec Gemini pour CE segment précis (rare) — repli ponctuel, la
-      // suite continue normalement en Gemini si les segments suivants
-      // fonctionnent.
+      // Échec Gemini pour CE segment précis (rare, même après une nouvelle
+      // tentative) — repli ponctuel, la suite continue en Gemini.
       await directParExpoSpeech(segments[i], session);
     }
   }

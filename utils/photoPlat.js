@@ -11,6 +11,7 @@
 //  bandeau coloré avec emoji (rien ne casse).
 // ═══════════════════════════════════════════
 
+import { Directory, File, Paths } from 'expo-file-system';
 import { getData, setData } from './storage';
 
 const CLE_CACHE = 'photos_plats_cache_v2'; // v2 : repart de zéro (l'ancien cache pouvait contenir des « rien trouvé » à tort)
@@ -109,6 +110,35 @@ async function viaCommons(requete) {
   return null;
 }
 
+function hashCourt(txt) {
+  let h = 5381;
+  for (let i = 0; i < txt.length; i++) h = ((h << 5) + h + txt.charCodeAt(i)) | 0;
+  return Math.abs(h).toString(36);
+}
+
+/** LOT 123 — télécharge la photo avec notre propre requête (User-Agent accepté
+ * par Wikimedia) et la range dans le dossier de l'appli : l'affichage se fait
+ * ensuite depuis le téléphone, sans dépendre du chargement d'image distant. */
+async function telechargerPhoto(url, cle) {
+  const rep = new Directory(Paths.document, 'photos_plats');
+  if (!rep.exists) rep.create({ idempotent: true });
+  const fichier = new File(rep, `p_${hashCourt(cle)}.jpg`);
+  const controle = new AbortController();
+  const minuteur = setTimeout(() => controle.abort(), 15000);
+  try {
+    const reponse = await fetch(url, { signal: controle.signal, headers: { 'User-Agent': USER_AGENT } });
+    if (!reponse.ok) throw new Error(`image HTTP ${reponse.status}`);
+    const octets = new Uint8Array(await reponse.arrayBuffer());
+    if (octets.length < 2000) throw new Error('image vide');
+    try { if (fichier.exists) await fichier.delete(); } catch (e) { /* rien */ }
+    await fichier.create();
+    await fichier.write(octets);
+    return fichier.uri;
+  } finally {
+    clearTimeout(minuteur);
+  }
+}
+
 /**
  * Retourne l'adresse d'une photo pour la recette, ou null.
  * Lève une erreur seulement si le réseau est tombé (pour ne pas mémoriser
@@ -121,8 +151,17 @@ export async function trouverPhotoPlat(recette) {
   const cache = (await getData(CLE_CACHE)) || {};
   const entree = cache[cle];
   if (entree) {
-    if (entree.u) return entree.u;
-    if (Date.now() - (entree.t || 0) < DUREE_ECHEC_MS) return null;
+    if (entree.u) {
+      try { if (new File(entree.u).exists) return entree.u; } catch (e) { /* fichier perdu : on le retélécharge */ }
+      if (entree.src) {
+        try {
+          const local = await telechargerPhoto(entree.src, cle);
+          cache[cle] = { ...entree, u: local, t: Date.now() };
+          await setData(CLE_CACHE, cache);
+          return local;
+        } catch (e) { /* on refait la recherche complète ci-dessous */ }
+      }
+    } else if (Date.now() - (entree.t || 0) < DUREE_ECHEC_MS) return null;
   }
 
   diag.essais += 1;
@@ -148,10 +187,20 @@ export async function trouverPhotoPlat(recette) {
   // Tout a échoué à cause du réseau : on ne mémorise rien, on réessaiera
   if (!trouvee && erreurs === tentatives) throw new Error(diag.erreur || 'réseau');
 
-  if (trouvee) diag.trouvees += 1; else diag.vides += 1;
+  let local = null;
+  if (trouvee) {
+    try {
+      local = await telechargerPhoto(trouvee, cle);
+    } catch (e) {
+      erreursVues.add(`téléchargement ${e.message}`);
+      diag.erreur = [...erreursVues].join(' | ');
+      throw e; // rien mémorisé : on réessaiera à la prochaine ouverture
+    }
+  }
+  if (local) diag.trouvees += 1; else diag.vides += 1;
   const cles = Object.keys(cache);
   if (cles.length >= MAX_ENTREES_CACHE) delete cache[cles[0]];
-  cache[cle] = { u: trouvee, t: Date.now() };
+  cache[cle] = { u: local, src: trouvee, t: Date.now() };
   await setData(CLE_CACHE, cache);
-  return trouvee;
+  return local;
 }

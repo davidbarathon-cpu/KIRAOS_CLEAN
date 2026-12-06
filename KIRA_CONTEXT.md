@@ -1973,3 +1973,8 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - Diagnostic du lot 121 sur l'appareil : « Photos : 0 trouvée(s), 0 introuvable(s) · Commons : HTTP 403 » → Wikimedia refuse les requêtes sans `User-Agent` identifiable (l'en-tête `Api-User-Agent` n'est pris en compte que pour les navigateurs).
 - photoPlat.js : en-tête `User-Agent` (constante exportée `USER_AGENT`) sur les appels API ; VisuelCarte : le même `User-Agent` est envoyé pour télécharger l'image (`source.headers`), car upload.wikimedia.org applique la même règle. Le diagnostic liste maintenant les erreurs de chaque source.
 - Si le 403 persiste : clé Pexels gratuite.
+
+## LOT 123 — 🟢 En ligne — Photos de recettes : téléchargées puis affichées depuis le téléphone (06/12/2026)
+- Retour de David après le lot 122 : « Photos : 3 trouvée(s), 0 introuvable(s), 2 non chargée(s) » → la recherche marche (User-Agent OK) mais l'affichage direct de l'image distante (upload.wikimedia.org via `<Image source={{uri}}>`) échoue.
+- photoPlat.js : `telechargerPhoto` — fetch de l'image avec notre `User-Agent`, écrite dans `Paths.document/photos_plats/p_<hash>.jpg` ; le cache (`photos_plats_cache_v2`) garde `{ u: fichier local, src: url distante }` ; si le fichier local disparaît, retéléchargé depuis `src`. Un échec de téléchargement n'est jamais mémorisé (réessai à la prochaine ouverture) et apparaît dans la ligne de diagnostic (« téléchargement image HTTP 429 »…).
+- Bénéfice : plus de re-téléchargement, photos disponibles hors ligne.

@@ -41,7 +41,7 @@
 //  jour-là, plutôt que de laisser David attendre indéfiniment.
 // ═══════════════════════════════════════════
 
-import { createAudioPlayer } from 'expo-audio';
+import { createAudioPlayer, setAudioModeAsync } from 'expo-audio';
 import { Directory, File, Paths } from 'expo-file-system';
 import * as Speech from 'expo-speech';
 import { getAllApiKeys } from './apiKeys';
@@ -176,9 +176,11 @@ async function genererAudioGeminiUneFois(texte, indexSegment, cible = null) {
 
   try {
     const voixId = await getVoixGeminiChoisie();
-    const ordre = modeleTtsMemorise
-      ? [modeleTtsMemorise, ...MODELES_TTS.filter(m => m !== modeleTtsMemorise)]
-      : MODELES_TTS;
+    // LOT 125 — UNE SEULE voix : une fois qu'un modèle a répondu, on s'y tient. Avant,
+    // un refus ponctuel (limite de débit) faisait basculer sur l'autre modèle, dont le
+    // timbre est différent → deux voix qui alternaient. Le modèle de repli n'est
+    // essayé que tant qu'aucun n'a encore répondu (ou si le modèle figé a disparu).
+    const ordre = modeleTtsMemorise ? [modeleTtsMemorise] : MODELES_TTS;
 
     let partieAudio = null;
     for (const modele of ordre) {
@@ -197,7 +199,10 @@ async function genererAudioGeminiUneFois(texte, indexSegment, cible = null) {
             }),
           }
         );
-        if (!res.ok) continue; // modèle indisponible / quota : on tente le suivant
+        if (!res.ok) {
+          if (res.status === 404 || res.status === 400) modeleTtsMemorise = null; // modèle retiré : on rouvre le choix
+          continue; // quota ou modèle indisponible : on tente le suivant (ou on réessaiera)
+        }
         const json = await res.json();
         const partie = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
         if (partie?.data) { partieAudio = partie; modeleTtsMemorise = modele; break; }
@@ -231,36 +236,78 @@ async function genererAudioGeminiUneFois(texte, indexSegment, cible = null) {
  * échoué (limite de débit momentanée, coup de réseau) : évite de basculer
  * sur la voix du téléphone pour un simple hoquet. */
 async function genererAudioGemini(texte, indexSegment, cible = null) {
-  const premier = await genererAudioGeminiUneFois(texte, indexSegment, cible);
-  if (premier) return premier;
-  await new Promise(r => setTimeout(r, 1500));
-  return genererAudioGeminiUneFois(texte, indexSegment, cible);
+  // LOT 125 — jusqu'à 3 essais (pauses de 1,5 s puis 3,5 s) : on préfère attendre un
+  // peu plutôt que de lire un segment avec une autre voix.
+  const pauses = [0, 1500, 3500];
+  for (const pause of pauses) {
+    if (pause) await new Promise(r => setTimeout(r, pause));
+    const uri = await genererAudioGeminiUneFois(texte, indexSegment, cible);
+    if (uri) return uri;
+  }
+  return null;
+}
+
+/** LOT 125 — autorise la lecture écran éteint / appli en arrière-plan. Le plugin
+ * expo-audio (app.json) déclare déjà le service Android correspondant. */
+async function configurerLectureArrierePlan() {
+  try {
+    await setAudioModeAsync({ playsInSilentMode: true, shouldPlayInBackground: true, interruptionMode: 'doNotMix' });
+  } catch (e) { /* non bloquant : la lecture en premier plan marche quand même */ }
+}
+
+/** Libère le lecteur audio unique de la lecture en cours. */
+function libererLecteur() {
+  if (lecteurAudioActuel) {
+    try { lecteurAudioActuel.pause(); lecteurAudioActuel.release(); } catch (e) { /* déjà relâché */ }
+    lecteurAudioActuel = null;
+  }
 }
 
 /** Joue un fichier audio local et attend la fin de la lecture (Promise).
  * Résout immédiatement sans jouer si `session` ne correspond plus à la
- * lecture en cours (annulée entre-temps par arreterVoixKira()). */
+ * lecture en cours (annulée entre-temps par arreterVoixKira()).
+ *
+ * LOT 125 — UN SEUL lecteur pour toute la lecture (les segments s'enchaînent avec
+ * `replace`) : si on en recréait un à chaque segment, Android arrêterait le service
+ * de lecture entre deux segments et, écran éteint, interdirait de le redémarrer
+ * (le son s'arrêterait). `setActiveForLockScreen` rattache le lecteur à une
+ * notification média, ce qui maintient la lecture quand l'écran s'éteint. */
 function jouerFichierEtAttendre(uri, session) {
   return new Promise(resolve => {
     if (session !== sessionActuelle) { resolve(); return; }
+    let termine = false;
+    let abonnement = null;
+    let garde = null;
+    const finir = () => {
+      if (termine) return;
+      termine = true;
+      try { abonnement?.remove(); } catch (e) { /* rien */ }
+      clearTimeout(garde);
+      resolve();
+    };
     try {
-      const lecteur = createAudioPlayer({ uri });
-      lecteurAudioActuel = lecteur;
+      let lecteur = lecteurAudioActuel;
+      if (lecteur) {
+        lecteur.replace({ uri });
+      } else {
+        lecteur = createAudioPlayer({ uri });
+        lecteurAudioActuel = lecteur;
+        try { lecteur.setActiveForLockScreen(true, { title: 'Kira', artist: 'Ton assistante' }); } catch (e) { /* sans service : lecture au premier plan seulement */ }
+      }
+      const debut = Date.now();
+      let aCommence = false;
       // ⚠️ Limite connue d'expo-audio (issue GitHub expo/expo#41852) : sur
       // certains appareils, après un usage répété, l'évènement
-      // "didJustFinish" peut cesser de se déclencher. Si un jour Kira reste
-      // bloquée en "train de parler" sans jamais revenir à l'état normal,
-      // c'est la piste à vérifier en premier — pas un bug de ce fichier.
-      lecteur.addListener('playbackStatusUpdate', status => {
-        if (status.didJustFinish) {
-          try { lecteur.release(); } catch (e) { /* déjà relâché */ }
-          if (lecteurAudioActuel === lecteur) lecteurAudioActuel = null;
-          resolve();
-        }
+      // "didJustFinish" peut cesser de se déclencher. D'où le garde-fou de 3 min.
+      abonnement = lecteur.addListener('playbackStatusUpdate', status => {
+        if (status.playing) aCommence = true;
+        // on ignore un « fini » périmé hérité du segment précédent (juste après replace)
+        if (status.didJustFinish && (aCommence || Date.now() - debut > 1500)) finir();
       });
+      garde = setTimeout(finir, 180000);
       lecteur.play();
     } catch (e) {
-      resolve();
+      finir();
     }
   });
 }
@@ -294,11 +341,12 @@ export async function parlerAvecVoixKira(texte, { onDebut, onFin } = {}) {
   const session = ++sessionActuelle;
   enCoursDeLecture = true;
   onDebut?.();
+  await configurerLectureArrierePlan(); // LOT 125 : lecture écran éteint
 
   const geminiDisponible = await voixNaturelleDisponible();
   if (!geminiDisponible) {
     await directParExpoSpeech(texte, session);
-    if (session === sessionActuelle) { enCoursDeLecture = false; onFin?.(); }
+    if (session === sessionActuelle) { libererLecteur(); enCoursDeLecture = false; onFin?.(); }
     return;
   }
 
@@ -322,7 +370,7 @@ export async function parlerAvecVoixKira(texte, { onDebut, onFin } = {}) {
     // Gemini reste en cours en arrière-plan mais on ne l'attend plus — le
     // repli prend le relais pour tout le texte, pour cette fois.
     await directParExpoSpeech(texte, session);
-    if (session === sessionActuelle) { enCoursDeLecture = false; onFin?.(); }
+    if (session === sessionActuelle) { libererLecteur(); enCoursDeLecture = false; onFin?.(); }
     return;
   }
 
@@ -355,6 +403,7 @@ export async function parlerAvecVoixKira(texte, { onDebut, onFin } = {}) {
   }
 
   if (session === sessionActuelle) {
+    libererLecteur();
     enCoursDeLecture = false;
     onFin?.();
   }
@@ -390,25 +439,33 @@ export async function preparerAudioPersistant(texte, { dossier = 'briefing_audio
   const rep = new Directory(Paths.document, dossier);
   if (!rep.exists) rep.create({ idempotent: true });
   const uris = new Array(segments.length).fill(null);
-  let suivant = 0;
   let faits = 0;
+  const faire = async i => {
+    uris[i] = await genererAudioGemini(segments[i], i, new File(rep, `seg_${i}.wav`));
+    if (uris[i]) { faits += 1; onProgres?.(faits, segments.length); }
+  };
+
+  // LOT 125 — le 1er segment est généré SEUL : c'est lui qui fixe le modèle de voix pour
+  // tout le briefing (sinon deux segments en parallèle pouvaient choisir deux modèles).
+  await faire(0);
+  let suivant = 1;
   const ouvrier = async () => {
     while (true) {
       const i = suivant++;
       if (i >= segments.length) return;
-      uris[i] = await genererAudioGemini(segments[i], i, new File(rep, `seg_${i}.wav`));
-      faits += 1;
-      onProgres?.(faits, segments.length);
+      await faire(i);
     }
   };
   await Promise.all([ouvrier(), ouvrier()]);
-  return { segments, uris };
+  // 2e passe, un par un, pour les segments qui auraient échoué
+  for (let i = 0; i < segments.length; i++) if (!uris[i]) await faire(i);
+  return { segments, uris, v: 2 }; // v2 : une seule voix (les audios v1, à voix mélangées, sont refaits)
 }
 
 /** Vrai si tous les fichiers audio préparés existent encore sur le téléphone. */
 export function audioPrepareValide(prep) {
   try {
-    return !!prep?.uris?.length && prep.uris.length === prep.segments?.length && prep.uris.every(u => u && new File(u).exists);
+    return prep?.v === 2 && !!prep?.uris?.length && prep.uris.length === prep.segments?.length && prep.uris.every(u => u && new File(u).exists);
   } catch (e) {
     return false;
   }
@@ -420,6 +477,7 @@ export async function parlerDepuisAudioPrepare(prep, { onDebut, onFin } = {}) {
   const session = ++sessionActuelle;
   enCoursDeLecture = true;
   onDebut?.();
+  await configurerLectureArrierePlan(); // LOT 125 : lecture écran éteint
   for (let i = 0; i < prep.segments.length; i++) {
     if (session !== sessionActuelle) return; // annulé entre-temps
     const uri = prep.uris[i];
@@ -427,6 +485,7 @@ export async function parlerDepuisAudioPrepare(prep, { onDebut, onFin } = {}) {
     else await directParExpoSpeech(prep.segments[i], session);
   }
   if (session === sessionActuelle) {
+    libererLecteur();
     enCoursDeLecture = false;
     onFin?.();
   }

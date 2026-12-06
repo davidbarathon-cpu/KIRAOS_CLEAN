@@ -14,7 +14,7 @@
 import { Directory, File, Paths } from 'expo-file-system';
 import { getData, setData } from './storage';
 
-const CLE_CACHE = 'photos_plats_cache_v2'; // v2 : repart de zéro (l'ancien cache pouvait contenir des « rien trouvé » à tort)
+const CLE_CACHE = 'photos_plats_cache_v3'; // v3 : repart de zéro (les v1/v2 contenaient des photos hors sujet)
 const DUREE_ECHEC_MS = 24 * 3600 * 1000; // un « rien trouvé » est retenté après 24 h
 const MAX_ENTREES_CACHE = 300;
 const DELAI_MAX_MS = 7000;
@@ -31,7 +31,20 @@ const MOTS_VIDES = new Set([
   'doux', 'douce', 'douces', 'crémeux', 'crémeuse', 'express', 'rapide', 'facile', 'simple', 'minute', 'gourmand', 'gourmande',
   'croustillant', 'croustillante', 'fondant', 'fondante', 'rôti', 'rôtie', 'rôtis', 'poêlé', 'poêlée', 'grillé', 'grillée',
   'carpaccio', 'salade', 'velouté', 'soupe', 'poêlée', 'sauté', 'sautée', 'zeste', 'filet', 'trio', 'duo', 'façon', 'style',
+  // LOT 124 — coupes, cuissons et finitions (« Dos de cabillaud » ne doit pas chercher le système DOS)
+  'dos', 'pavé', 'pavés', 'filets', 'éclats', 'éclat', 'touche', 'émulsion', 'écrasé', 'écrasée', 'fondue', 'croûte', 'crème', 'purée',
+  'mijoté', 'mijotée', 'confit', 'confite', 'confits', 'tartare', 'brochette', 'brochettes', 'poché', 'pochée', 'pochés', 'pochées',
+  'rôtie', 'rôties', 'braisé', 'braisée', 'gratiné', 'gratinée', 'nid', 'lit', 'copeaux', 'jus', 'sauce', 'chaud', 'chaude', 'froid', 'froide',
+  'mélange', 'assortiment', 'petit', 'petite', 'petits', 'petites', 'grand', 'grande', 'garni', 'garnie', 'parfumé', 'parfumée',
+  'caramélisé', 'caramélisée', 'caramélisés', 'caramélisées', 'fumé', 'fumée', 'épicé', 'épicée', 'épicées', 'mariné', 'marinée',
+  'vapeur', 'four', 'poêle', 'tiède', 'tièdes', 'brut', 'brute', 'maison', 'cœur', 'coeur', 'pointe', 'soupçon', 'brin', 'huile',
+  'noix', 'tranche', 'tranches', 'rondelles', 'dés', 'lamelles', 'sur', 'sous', 'dans', 'par', 'pour', 'son', 'sa', 'ses', 'leur',
 ]);
+
+// Filtre de pertinence : les descriptions Wikipédia qui prouvent que l'article n'a rien à voir avec la cuisine
+const DESC_MAUVAISE = /logiciel|syst[eè]me d.exploitation|film|s[ée]rie|chanson|album|groupe de|commune|ville|village|rue |jardin|parc|personnalit|footballeur|joueur|homme|femme|entreprise|soci[eé]t[eé]|jeu vid|œuvre|peintre|[ée]crivain|acteur|actrice|station|gare|d[ée]partement|r[ée]gion|pays|rivi[èe]re|fleuve|montagne|club|[ée]quipe|famille|roman|magazine|journal|route|chemin|voie|pont|[ée]glise|ch[aâ]teau|monument|mus[ée]e|personnage|informatique|m[ée]decin|maladie|sigle|abr[ée]viation/i;
+// Descriptions qui indiquent un aliment, un ingrédient ou un plat
+const DESC_BONNE = /plante|l[ée]gume|fruit|poisson|viande|plat|aliment|recette|cuisine|[ée]pice|fromage|boisson|dessert|champignon|c[ée]r[ée]ale|p[aâ]tisserie|sauce|soupe|esp[eè]ce|genre|vari[ée]t[ée]|cultivar|volaille|mollusque|crustac[ée]|herbe|condiment|comestible|alimentaire|g[aâ]teau|tarte|biscuit|pain|miel|sucre|chocolat|oiseau|mammif[eè]re|arbre|arbuste|noix|graine|baie|tub[eè]rcule|racine|charcuterie|produit laitier|boulangerie/i;
 
 // Cas où le mot « générique » EST le plat (on ne le retire pas).
 const PLATS_COMPLETS = /^(salade|soupe|velouté|tarte|gratin|curry|chili|omelette|houmous|brownie|crumble|clafoutis|mousse|riz au lait|compote)/i;
@@ -77,22 +90,28 @@ async function appelApi(url) {
   }
 }
 
-// Source 1 : image principale des articles Wikipédia correspondants
+// Source 1 : image principale des articles Wikipédia correspondants, filtrés par pertinence
 async function viaWikipedia(requete) {
   const json = await appelApi(
     'https://fr.wikipedia.org/w/api.php?action=query&format=json&formatversion=2&generator=search' +
-    `&gsrsearch=${encodeURIComponent(requete)}&gsrlimit=6&gsrnamespace=0` +
-    '&prop=pageimages&piprop=thumbnail&pithumbsize=800&pilimit=6'
+    `&gsrsearch=${encodeURIComponent(requete)}&gsrlimit=8&gsrnamespace=0` +
+    '&prop=pageimages|description&piprop=thumbnail&pithumbsize=800&pilimit=8'
   );
-  const pages = Object.values(json?.query?.pages || {}).sort((a, b) => (a.index || 99) - (b.index || 99));
-  const bonne = pages.find(p => {
+  const motCle = normaliser(requete).split(' ')[0];
+  let meilleur = null;
+  for (const p of Object.values(json?.query?.pages || {})) {
     const t = p.thumbnail;
-    if (!t?.source || (t.width || 0) < 400) return false;
-    if (/\.svg/i.test(t.source)) return false; // schémas, logos, cartes
-    if (/homonymie/i.test(p.title || '')) return false;
-    return true;
-  });
-  return bonne ? bonne.thumbnail.source : null;
+    if (!t?.source || (t.width || 0) < 400) continue;
+    if (/\.svg/i.test(t.source)) continue; // schémas, logos, cartes
+    const desc = p.description || '';
+    if (/homonymie/i.test(p.title || '') || DESC_MAUVAISE.test(desc)) continue;
+    const titreContientMot = motCle && normaliser(p.title || '').includes(motCle);
+    const bonneDesc = DESC_BONNE.test(desc);
+    if (!bonneDesc && !titreContientMot) continue; // ni aliment connu, ni titre pertinent : on s'abstient
+    const score = (bonneDesc ? 5 : 0) + (titreContientMot ? 3 : 0) - (p.index || 9) * 0.3;
+    if (!meilleur || score > meilleur.score) meilleur = { score, url: t.source };
+  }
+  return meilleur ? meilleur.url : null;
 }
 
 // Source 2 : photos libres de Wikimedia Commons (fichiers JPEG seulement)
@@ -169,8 +188,11 @@ export async function trouverPhotoPlat(recette) {
   let erreurs = 0;
   let tentatives = 0;
   const sources = [viaWikipedia, viaCommons];
+  const toutes = requetesPourPlat(recette);
   for (const source of sources) {
-    for (const requete of requetesPourPlat(recette)) {
+    // Commons n'a pas de filtre de pertinence : on ne l'interroge qu'avec le mot vedette
+    const liste = source === viaCommons && toutes.length > 1 ? toutes.slice(0, 2) : toutes;
+    for (const requete of liste) {
       tentatives += 1;
       try {
         trouvee = await source(requete);

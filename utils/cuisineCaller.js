@@ -21,7 +21,18 @@ const CLE_CACHE_RECETTES = 'cuisine_recettes_cache';
 // LOT 65 : historique des titres récemment proposés par l'IA, pour éviter
 // les menus qui se répètent (voir bug ci-dessous et construirePromptRecettes).
 const CLE_HISTORIQUE_TITRES = 'cuisine_historique_titres';
-const NB_JOURS_HISTORIQUE = 10; // on évite de reproposer un titre déjà vu ces 10 derniers jours
+const NB_TITRES_HISTORIQUE = 60; // LOT 124 : on retient les 60 derniers titres proposés (et non plus 10 jours)
+const NB_TITRES_DANS_PROMPT = 45;
+
+const norm = t => String(t || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').replace(/[^a-z0-9 ]/g, ' ').replace(/\s+/g, ' ').trim();
+const auHasard = tab => tab[Math.floor(Math.random() * tab.length)];
+
+// LOT 124 — « Inspirations » tirées au hasard à chaque demande : sans elles, l'IA
+// répond presque toujours la même chose à un même type de demande.
+const INSPI_CUISINES = ['française de bistrot', 'du Sud-Ouest', 'provençale', 'italienne', 'espagnole', 'grecque', 'libanaise', 'marocaine', 'indienne', 'thaïlandaise', 'japonaise', 'mexicaine', 'scandinave', 'portugaise', 'végétarienne créative', 'de grand-mère', 'healthy en bowl', 'de bistronomie', 'asiatique fusion', 'réconfortante d\'hiver'];
+const INSPI_PLATS = ['poulet', 'bœuf', 'porc', 'agneau', 'canard', 'veau', 'poisson blanc', 'saumon', 'crevettes ou fruits de mer', 'œufs', 'lentilles', 'pois chiches', 'champignons', 'courge', 'chou', 'pâtes', 'riz', 'pommes de terre', 'tofu', 'légumes racines', 'lapin', 'thon', 'dinde'];
+const INSPI_ENTREES = ['une salade composée', 'un velouté ou une soupe', 'une tartine ou bruschetta', 'une terrine ou un pâté végétal', 'des légumes crus ou marinés', 'un œuf (mollet, cocotte…)', 'du poisson cru, fumé ou mariné', 'un petit feuilleté', 'un carpaccio', 'des accras ou beignets légers'];
+const INSPI_DESSERTS = ['un fruit de saison', 'du chocolat', 'une crème ou un flan', 'une tarte', 'un gâteau moelleux', 'un sorbet ou une glace maison', 'des biscuits', 'des épices douces', 'un crumble', 'un entremets léger'];
 
 // ── Recettes de secours (mode hors-ligne ou absence de clé IA) ──
 // Organisées par catégorie, avec un choix plus large qu'avant pour
@@ -187,12 +198,15 @@ function choisirParSeed(tableau, seedTexte, decalage = 0) {
  * change à chaque appel forcé, pour obtenir un vrai nouveau tirage — tout
  * en gardant le menu stable toute la journée quand on ne force rien.
  */
-function getRecettesSecoursDuJour(variation = '') {
+function getRecettesSecoursDuJour(variation = '', titresVus = []) {
   const seed = new Date().toISOString().slice(0, 10) + variation;
+  const vus = new Set(titresVus.map(norm));
+  // LOT 124 — on écarte les recettes déjà vues (sauf si tout a été vu)
+  const dispo = pool => { const f = pool.filter(r => !vus.has(norm(r.titre))); return f.length ? f : pool; };
   return [
-    { ...choisirParSeed(ENTREES_SECOURS, seed, 0), type: 'Entrée' },
-    { ...choisirParSeed(PLATS_SECOURS, seed, 1), type: 'Plat' },
-    { ...choisirParSeed(DESSERTS_SECOURS, seed, 2), type: 'Dessert' },
+    { ...choisirParSeed(dispo(ENTREES_SECOURS), seed, 0), type: 'Entrée' },
+    { ...choisirParSeed(dispo(PLATS_SECOURS), seed, 1), type: 'Plat' },
+    { ...choisirParSeed(dispo(DESSERTS_SECOURS), seed, 2), type: 'Dessert' },
   ];
 }
 
@@ -208,7 +222,7 @@ function getRecettesSecoursDuJour(variation = '') {
  * complète (qui ne se répète jamais), et on liste explicitement les
  * titres récemment proposés pour demander à l'IA de ne pas les reprendre.
  */
-function construirePromptRecettes(profil, titresRecents = []) {
+function construirePromptRecettes(profil, titresRecents = [], titresInterdits = []) {
   const maintenant = new Date();
   const dateComplete = maintenant.toLocaleDateString('fr-FR', { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' });
   const prenom = profil?.prenom || 'l\'utilisateur';
@@ -216,8 +230,13 @@ function construirePromptRecettes(profil, titresRecents = []) {
   const consigneAntiRepetition = titresRecents.length > 0
     ? `\n\nIMPORTANT — Ne propose AUCUNE des recettes suivantes, déjà servies récemment : ${titresRecents.join(', ')}. Sois créative et varie vraiment par rapport à ces derniers jours.`
     : '';
+  const interdits = titresInterdits.length > 0
+    ? `\n\nATTENTION : ta proposition précédente reprenait des recettes déjà vues (${titresInterdits.join(', ')}). Elles sont STRICTEMENT INTERDITES. Change complètement d'idées.`
+    : '';
+  // LOT 124 — inspirations aléatoires, différentes à chaque demande
+  const inspiration = `\n\nINSPIRATION DE CE MENU (à respecter) : plat de cuisine ${auHasard(INSPI_CUISINES)} avec ${auHasard(INSPI_PLATS)} comme ingrédient principal ; entrée : ${auHasard(INSPI_ENTREES)} ; dessert : ${auHasard(INSPI_DESSERTS)}.`;
 
-  return `Tu es Kira, assistante culinaire de ${prenom}. Compose un menu complet pour aujourd'hui, ${dateComplete} : une entrée, un plat, et un dessert.${consigneAntiRepetition}
+  return `Tu es Kira, assistante culinaire de ${prenom}. Compose un menu complet pour aujourd'hui, ${dateComplete} : une entrée, un plat, et un dessert.${consigneAntiRepetition}${interdits}${inspiration}
 
 Réponds UNIQUEMENT avec un tableau JSON valide de 3 éléments, rien d'autre. Voici le format EXACT attendu :
 
@@ -225,6 +244,7 @@ Réponds UNIQUEMENT avec un tableau JSON valide de 3 éléments, rien d'autre. V
   {
     "type": "Entrée",
     "titre": "Nom de la recette",
+    "photo_mot": "saumon",
     "temps": "15 min",
     "difficulte": "Facile",
     "ingredients": ["ingrédient 1", "ingrédient 2"],
@@ -237,6 +257,7 @@ Réponds UNIQUEMENT avec un tableau JSON valide de 3 éléments, rien d'autre. V
 
 Règles :
 - Exactement 3 éléments, dans cet ordre : Entrée, Plat, Dessert
+- "photo_mot" : l'ingrédient principal ou le nom du plat, en 1 ou 2 mots français, tel que le titre d'un article Wikipédia (exemples : saumon, potimarron, poire, daube, tarte tatin) — sert à trouver une photo
 - Adapté à la saison actuelle, varié par rapport à un menu classique et par rapport aux jours précédents
 - Les ingrédients doivent être faciles à trouver en France
 - Les étapes doivent être claires et détaillées
@@ -277,38 +298,39 @@ export async function getRecettesDuJour(appState, providerActif, apiKeys, forcer
 
   if (providerActif && apiKey && providerInfo) {
     try {
-      // BUGFIX LOT 65 : on récupère les titres des derniers jours pour
-      // demander explicitement à l'IA de ne pas les reproposer.
+      // LOT 124 — historique CUMULATIF : tous les titres déjà proposés (y compris
+      // ceux de tout à l'heure aujourd'hui), pour que « Nouvelles recettes »
+      // ne ressorte jamais ce qu'on vient de voir.
       const historique = (await getData(CLE_HISTORIQUE_TITRES)) || [];
-      const titresRecents = historique.map(h => h.titre);
+      const dejaVus = new Set(historique.map(h => norm(h.titre)));
+      const titresRecents = historique.slice(-NB_TITRES_DANS_PROMPT).map(h => h.titre);
 
-      const prompt = construirePromptRecettes(appState.profil, titresRecents);
-      const { texte, source } = await demanderAKira(
-        prompt,
-        { ...appState, kiraState: 'flow' },
-        providerActif,
-        apiKey,
-        providerInfo.modeleParDefaut,
-        []
-      );
+      let recettes = null;
+      let interdits = [];
+      for (let tentative = 0; tentative < 2; tentative++) {
+        const prompt = construirePromptRecettes(appState.profil, titresRecents, interdits);
+        const { texte, source } = await demanderAKira(
+          prompt,
+          { ...appState, kiraState: 'flow' },
+          providerActif,
+          apiKey,
+          providerInfo.modeleParDefaut,
+          []
+        );
+        if (source !== 'live') break;
+        const essai = extraireRecettesJson(texte);
+        if (!Array.isArray(essai) || essai.length === 0) break;
+        recettes = essai;
+        const repetes = essai.filter(r => dejaVus.has(norm(r.titre))).map(r => r.titre);
+        if (repetes.length === 0) break; // menu 100 % nouveau
+        interdits = repetes; // on redemande une fois, en les interdisant
+      }
 
-      if (source === 'live') {
-        const recettes = extraireRecettesJson(texte);
-        if (Array.isArray(recettes) && recettes.length > 0) {
-          await setData(CLE_CACHE_RECETTES, { date: dateAujourdhui, recettes, source: 'ia' });
-
-          // Met à jour l'historique anti-répétition : on garde les
-          // NB_JOURS_HISTORIQUE derniers jours de titres proposés (3 titres
-          // par jour : entrée/plat/dessert).
-          const titresDuJour = recettes.map(r => ({ date: dateAujourdhui, titre: r.titre })).filter(h => h.titre);
-          const historiqueMisAJour = [
-            ...historique.filter(h => h.date !== dateAujourdhui),
-            ...titresDuJour,
-          ].slice(-NB_JOURS_HISTORIQUE * 3);
-          await setData(CLE_HISTORIQUE_TITRES, historiqueMisAJour);
-
-          return { recettes, source: 'ia' };
-        }
+      if (recettes) {
+        await setData(CLE_CACHE_RECETTES, { date: dateAujourdhui, recettes, source: 'ia' });
+        const nouveaux = recettes.filter(r => r.titre).map(r => ({ date: dateAujourdhui, titre: r.titre }));
+        await setData(CLE_HISTORIQUE_TITRES, [...historique, ...nouveaux].slice(-NB_TITRES_HISTORIQUE));
+        return { recettes, source: 'ia' };
       }
     } catch (e) {
       console.warn('Génération de recettes IA échouée, recettes de secours utilisées:', e.message);
@@ -318,7 +340,9 @@ export async function getRecettesDuJour(appState, providerActif, apiKeys, forcer
   // BUGFIX (01/08) : en forçant une régénération sans IA (ou IA en échec),
   // on ajoute une variation (timestamp) à la graine pour obtenir un menu
   // réellement différent — voir le commentaire de getRecettesSecoursDuJour.
-  const recettesSecours = getRecettesSecoursDuJour(forcerRegeneration ? `-${Date.now()}` : '');
+  const histoSecours = (await getData(CLE_HISTORIQUE_TITRES)) || [];
+  const recettesSecours = getRecettesSecoursDuJour(forcerRegeneration ? `-${Date.now()}` : '', histoSecours.slice(-12).map(h => h.titre));
+  await setData(CLE_HISTORIQUE_TITRES, [...histoSecours, ...recettesSecours.map(r => ({ date: dateAujourdhui, titre: r.titre }))].slice(-NB_TITRES_HISTORIQUE));
   // On met aussi en cache le menu de secours, pour que le module Cuisine
   // affiche la même chose toute la journée (cohérent), et seulement un
   // nouveau menu le lendemain OU si l'utilisateur force une régénération.

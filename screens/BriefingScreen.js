@@ -11,7 +11,7 @@ import { FondModule } from '../components/FondModule';
 import { VerreView } from '../components/VerreView';
 import { VisuelCarte } from '../components/VisuelCarte';
 import { audioPreparable, briefingAAudioPret, briefingAutoActive, preparerAudioDuBriefing, preparerBriefingMatin, setBriefingAuto } from '../utils/briefingMatin';
-import { arreterVoixKira, parlerAvecVoixKira, parlerDepuisAudioPrepare } from '../utils/kiraVoix';
+import { arreterVoixKira, assurerVoixKira, getDiagVoixKira, parlerAvecVoixKira, parlerDepuisAudioPrepare } from '../utils/kiraVoix';
 import { useKiraTheme } from '../utils/useTheme';
 
 const C = { meteo: '#3EA6FF', agenda: '#A78BFA', horoscope: '#FF5FA2', actus: '#FFB020', dicton: '#2DD4BF', kira: '#FFB020' };
@@ -42,19 +42,21 @@ export default function BriefingScreen({ navigation }) {
   const [audioEtat, setAudioEtat] = useState('aucun'); // 'aucun' | 'preparation' | 'pret'
   const [progres, setProgres] = useState(null);
   const [auto, setAuto] = useState(true);
+  const [voixInfo, setVoixInfo] = useState(null); // LOT 126 : voix personnalisée de Kira ou standard
 
   useEffect(() => { briefingAutoActive().then(setAuto); }, []);
 
   // LOT 121 — prépare la voix en tâche de fond pour une lecture instantanée
   const lancerAudio = useCallback(async b => {
     if (!b) return;
-    if (briefingAAudioPret(b)) { setAudioEtat('pret'); return; }
+    if (briefingAAudioPret(b)) { setAudioEtat('pret'); setVoixInfo(getDiagVoixKira()); return; }
     if (!(await audioPreparable())) { setAudioEtat('aucun'); return; }
     setAudioEtat('preparation');
     setProgres(null);
     const maj = await preparerAudioDuBriefing(b, (f, t) => actif.current && setProgres({ f, t }));
     if (!actif.current) return;
-    if (briefingAAudioPret(maj)) { setBriefing(maj); setAudioEtat('pret'); } else setAudioEtat('aucun');
+    setVoixInfo(getDiagVoixKira());
+    if (briefingAAudioPret(maj)) { setBriefing(maj); setAudioEtat('pret'); } else setAudioEtat('echec');
   }, []);
 
   const charger = useCallback(async (forcer = false) => {
@@ -75,6 +77,17 @@ export default function BriefingScreen({ navigation }) {
     charger(false);
     return () => { actif.current = false; arreterVoixKira(); }; // coupe la voix en quittant l'écran
   }, [charger]);
+
+  // LOT 126 — recrée la voix personnalisée de Kira, puis refait l'audio du briefing
+  const recreerVoix = async () => {
+    arreterVoixKira();
+    setEnLecture(false);
+    setAudioEtat('preparation');
+    setProgres(null);
+    await assurerVoixKira({ forcer: true });
+    setVoixInfo(getDiagVoixKira());
+    if (briefing) lancerAudio({ ...briefing, audio: null });
+  };
 
   const basculerLecture = () => {
     if (enLecture) { arreterVoixKira(); setEnLecture(false); return; }
@@ -131,6 +144,14 @@ export default function BriefingScreen({ navigation }) {
               {briefing.source === 'ia' ? '✨ Rédigé par Kira avec tes données du jour' : '📋 Version simple — configure une IA dans Paramètres → API pour un briefing rédigé par Kira'}
             </Text>
             {audioEtat === 'pret' && <Text style={[styles.source, { color: '#2DD4BF', marginTop: -8 }]}>🎧 Voix prête : lecture immédiate, sans attente</Text>}
+            {audioEtat === 'echec' && <Text style={[styles.source, { color: '#FF8C32', marginTop: -8 }]}>⚠️ Voix non préparée : le briefing sera lu en direct (quelques secondes d'attente au début)</Text>}
+            {voixInfo && (
+              <TouchableOpacity onPress={recreerVoix} activeOpacity={0.7} style={{ marginTop: -6, marginBottom: 12 }}>
+                <Text style={[styles.source, { marginBottom: 0 }]}>
+                  🎙️ Voix : {voixInfo.etat === 'personnalisee' ? 'personnalisée de Kira' : 'standard'}{voixInfo.erreur ? ` · ${voixInfo.erreur}` : ''}  —  <Text style={{ color: C.kira, fontWeight: '700' }}>Recréer</Text>
+                </Text>
+              </TouchableOpacity>
+            )}
             {audioEtat === 'preparation' && <Text style={[styles.source, { color: '#FFB020', marginTop: -8 }]}>🎧 Préparation de la voix{progres ? ` ${progres.f}/${progres.t}` : '…'} (tu peux déjà lire le texte)</Text>}
 
             <Bloc emoji="💬" titre="Le mot de Kira" couleur={C.kira}>

@@ -163,24 +163,127 @@ function segmentsAvecDebutCourt(texte) {
   return [debut.trim(), ...(reste ? decouperEnSegments(reste) : [])];
 }
 
-/** Appelle Gemini TTS pour UN segment de texte et écrit le résultat en .wav
- * dans le cache (un fichier distinct par segment, pour ne pas écraser un
- * fichier encore en cours de lecture pendant le pré-chargement du suivant).
- * Retourne l'URI du fichier généré, ou null si indisponible pour une raison
- * quelconque (pas de clé, erreur réseau, réponse inattendue...) — jamais
- * d'exception qui remonte, le repli est toujours géré par l'appelant. */
-async function genererAudioGeminiUneFois(texte, indexSegment, cible = null) {
+// ═══════════════════════════════════════════
+//  LOT 126 — VOIX PERSONNALISÉE DE KIRA (« Voice design » de Gemini)
+//
+//  Les voix prédéfinies de Gemini 3.8 ne gardent pas le même timbre d'une
+//  génération à l'autre (problème connu, signalé sur le forum Google) : d'un
+//  morceau à l'autre, on entendait « deux voix ». Google recommande de créer
+//  UNE voix personnalisée (voice_…) stockée dans ton projet Gemini, puis de la
+//  réutiliser partout. Kira la crée toute seule, une seule fois.
+//  Si la création échoue, on garde la voix prédéfinie choisie (aucune panne).
+// ═══════════════════════════════════════════
+
+const CLE_VOIX_DESIGNEE = 'kira_voix_designee';
+const MODELE_VOIX_DESIGNEE = 'gemini-3.8-flash-lite-tts';
+const DESCRIPTION_VOIX_KIRA =
+  'A warm, friendly French woman in her early thirties with a natural Parisian accent, a clear and steady voice, gently playful and smiling, with precise diction.';
+const DELAI_NOUVELLE_TENTATIVE_VOIX_MS = 24 * 3600 * 1000;
+
+let voixDesigneeMemo; // undefined = pas encore lue ; null = aucune ; {id, model} = utilisable
+const diagVoix = { etat: 'inconnue', erreur: null };
+
+export function getDiagVoixKira() { return { ...diagVoix }; }
+
+function chercherIdVoix(objet) {
+  if (!objet) return null;
+  if (typeof objet === 'string') {
+    const m = /voice_[A-Za-z0-9_-]+/.exec(objet);
+    return m ? m[0] : null;
+  }
+  if (typeof objet === 'object') {
+    for (const v of Object.values(objet)) {
+      if (v && typeof v === 'object' && v.data && v.mime_type) continue; // ignore l'audio d'aperçu
+      const id = chercherIdVoix(v);
+      if (id) return id;
+    }
+  }
+  return null;
+}
+
+async function lireVoixDesignee() {
+  if (voixDesigneeMemo !== undefined) return voixDesigneeMemo;
+  const stockee = await getData(CLE_VOIX_DESIGNEE);
+  voixDesigneeMemo = stockee?.id ? { id: stockee.id, model: stockee.model || MODELE_VOIX_DESIGNEE } : null;
+  diagVoix.etat = voixDesigneeMemo ? 'personnalisee' : 'standard';
+  if (!voixDesigneeMemo && stockee?.erreur) diagVoix.erreur = stockee.erreur;
+  return voixDesigneeMemo;
+}
+
+/**
+ * S'assure que la voix personnalisée de Kira existe (la crée au besoin, une seule
+ * fois). `forcer` ignore le délai d'attente après un échec et en crée une nouvelle.
+ * Retourne {id, model} ou null (→ voix prédéfinie).
+ */
+export async function assurerVoixKira({ forcer = false } = {}) {
+  const keys = await getAllApiKeys();
+  const apiKey = keys?.gemini;
+  if (!apiKey) return null;
+
+  if (!forcer) {
+    const deja = await lireVoixDesignee();
+    if (deja) return deja;
+    const stockee = await getData(CLE_VOIX_DESIGNEE);
+    if (stockee?.echecT && Date.now() - stockee.echecT < DELAI_NOUVELLE_TENTATIVE_VOIX_MS) return null;
+  }
+
+  const variantes = [
+    { gender: 'female', language_code: 'fr-FR' },
+    { gender: 'female' }, // au cas où fr-FR serait refusé
+  ];
+  let derniereErreur = null;
+  for (const v of variantes) {
+    try {
+      const res = await fetch('https://generativelanguage.googleapis.com/v1beta/voices', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
+        body: JSON.stringify({
+          store: true,
+          voice: { model: MODELE_VOIX_DESIGNEE, type: 'prompted', display_name: 'Kira', ...v, prompted: { input: DESCRIPTION_VOIX_KIRA } },
+        }),
+      });
+      const texte = await res.text();
+      if (!res.ok) { derniereErreur = `HTTP ${res.status} ${texte.replace(/\s+/g, ' ').slice(0, 140)}`; continue; }
+      let json = null;
+      try { json = JSON.parse(texte); } catch (e) { /* réponse non JSON */ }
+      const id = chercherIdVoix(json);
+      if (!id) { derniereErreur = 'réponse sans identifiant de voix'; continue; }
+      voixDesigneeMemo = { id, model: MODELE_VOIX_DESIGNEE };
+      await setData(CLE_VOIX_DESIGNEE, { id, model: MODELE_VOIX_DESIGNEE, creeLe: Date.now() });
+      diagVoix.etat = 'personnalisee';
+      diagVoix.erreur = null;
+      return voixDesigneeMemo;
+    } catch (e) {
+      derniereErreur = e.message;
+    }
+  }
+  voixDesigneeMemo = null;
+  diagVoix.etat = 'standard';
+  diagVoix.erreur = derniereErreur;
+  await setData(CLE_VOIX_DESIGNEE, { echecT: Date.now(), erreur: derniereErreur });
+  return null;
+}
+
+// ═══════════════════════════════════════════
+//  Génération audio (octets WAV)
+// ═══════════════════════════════════════════
+
+/** Appelle Gemini TTS pour UN texte et retourne les octets d'un fichier WAV, ou
+ * null (pas de clé, quota, réseau, réponse inattendue…) — jamais d'exception. */
+async function genererOctetsGeminiUneFois(texte) {
   const keys = await getAllApiKeys();
   const apiKey = keys?.gemini;
   if (!apiKey) return null;
 
   try {
     const voixId = await getVoixGeminiChoisie();
-    // LOT 125 — UNE SEULE voix : une fois qu'un modèle a répondu, on s'y tient. Avant,
-    // un refus ponctuel (limite de débit) faisait basculer sur l'autre modèle, dont le
-    // timbre est différent → deux voix qui alternaient. Le modèle de repli n'est
-    // essayé que tant qu'aucun n'a encore répondu (ou si le modèle figé a disparu).
-    const ordre = modeleTtsMemorise ? [modeleTtsMemorise] : MODELES_TTS;
+    const designee = await lireVoixDesignee();
+    // Voix personnalisée : on utilise le modèle pour lequel elle a été créée. Sinon, voix
+    // prédéfinie : on se tient au 1er modèle qui a répondu (voir lot 125).
+    const ordre = designee ? [designee.model] : (modeleTtsMemorise ? [modeleTtsMemorise] : MODELES_TTS);
+    const configVoix = designee
+      ? { voiceConfig: { voice: designee.id } }
+      : { voiceConfig: { prebuiltVoiceConfig: { voiceName: voixId } } };
 
     let partieAudio = null;
     for (const modele of ordre) {
@@ -192,21 +295,26 @@ async function genererAudioGeminiUneFois(texte, indexSegment, cible = null) {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               contents: [{ parts: [{ text: texte }] }],
-              generationConfig: {
-                responseModalities: ['AUDIO'],
-                speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voixId } } },
-              },
+              generationConfig: { responseModalities: ['AUDIO'], speechConfig: configVoix },
             }),
           }
         );
         if (!res.ok) {
-          if (res.status === 404 || res.status === 400) modeleTtsMemorise = null; // modèle retiré : on rouvre le choix
-          continue; // quota ou modèle indisponible : on tente le suivant (ou on réessaiera)
+          if (res.status === 404 || res.status === 400) {
+            if (designee) {
+              // voix personnalisée refusée (supprimée ?) : on l'oublie, la voix prédéfinie prend le relais
+              voixDesigneeMemo = null;
+              diagVoix.etat = 'standard';
+              diagVoix.erreur = `voix personnalisée refusée (HTTP ${res.status})`;
+              await setData(CLE_VOIX_DESIGNEE, { echecT: Date.now(), erreur: diagVoix.erreur });
+            } else modeleTtsMemorise = null;
+          }
+          continue;
         }
         const json = await res.json();
         const partie = json?.candidates?.[0]?.content?.parts?.[0]?.inlineData;
-        if (partie?.data) { partieAudio = partie; modeleTtsMemorise = modele; break; }
-      } catch (e) { /* réseau : on tente le modèle suivant */ }
+        if (partie?.data) { partieAudio = partie; if (!designee) modeleTtsMemorise = modele; break; }
+      } catch (e) { /* réseau : on réessaiera */ }
     }
     if (!partieAudio?.data) return null;
 
@@ -216,35 +324,76 @@ async function genererAudioGeminiUneFois(texte, indexSegment, cible = null) {
     // Les modèles 3.8 renvoient déjà un vrai fichier WAV (en-tête « RIFF ») ;
     // l'ancien modèle renvoyait du PCM brut auquel il faut ajouter l'en-tête.
     const dejaWav = octets.length > 44 && octets[0] === 0x52 && octets[1] === 0x49 && octets[2] === 0x46 && octets[3] === 0x46;
-    const octetsWav = dejaWav ? octets : construireWav(octets, frequence);
+    return dejaWav ? octets : construireWav(octets, frequence);
+  } catch (e) {
+    return null;
+  }
+}
 
-    // LOT 91 — un nom de fichier par segment (pas toujours le même), pour
-    // que le pré-chargement du segment suivant n'écrase jamais le fichier
-    // que le lecteur audio est potentiellement encore en train de lire.
-    // LOT 121 — `cible` : fichier durable (briefing préparé à l'avance) ; sinon cache temporaire
-    const fichier = cible || new File(Paths.cache, `kira_voix_${indexSegment % 5}.wav`);
-    try { await fichier.delete(); } catch (e) { /* n'existait pas encore, rien à faire */ }
+/** Jusqu'à 3 essais (pauses de 1,5 s puis 3,5 s) : on préfère attendre un peu
+ * plutôt que de lire un morceau avec une autre voix. */
+async function genererOctetsGemini(texte) {
+  for (const pause of [0, 1500, 3500]) {
+    if (pause) await new Promise(r => setTimeout(r, pause));
+    const octets = await genererOctetsGeminiUneFois(texte);
+    if (octets) return octets;
+  }
+  return null;
+}
+
+/** Version « fichier » (lecture en direct) : écrit le WAV dans le cache et retourne l'URI. */
+async function genererAudioGemini(texte, indexSegment) {
+  const octets = await genererOctetsGemini(texte);
+  if (!octets) return null;
+  try {
+    // un nom de fichier par segment : le pré-chargement du suivant n'écrase jamais
+    // un fichier encore en cours de lecture
+    const fichier = new File(Paths.cache, `kira_voix_${indexSegment % 5}.wav`);
+    try { await fichier.delete(); } catch (e) { /* n'existait pas encore */ }
     await fichier.create();
-    await fichier.write(octetsWav);
+    await fichier.write(octets);
     return fichier.uri;
   } catch (e) {
     return null;
   }
 }
 
-/** LOT 116 — même chose, avec UNE nouvelle tentative après 1,5 s si Gemini a
- * échoué (limite de débit momentanée, coup de réseau) : évite de basculer
- * sur la voix du téléphone pour un simple hoquet. */
-async function genererAudioGemini(texte, indexSegment, cible = null) {
-  // LOT 125 — jusqu'à 3 essais (pauses de 1,5 s puis 3,5 s) : on préfère attendre un
-  // peu plutôt que de lire un segment avec une autre voix.
-  const pauses = [0, 1500, 3500];
-  for (const pause of pauses) {
-    if (pause) await new Promise(r => setTimeout(r, pause));
-    const uri = await genererAudioGeminiUneFois(texte, indexSegment, cible);
-    if (uri) return uri;
+/** Cherche le bloc « data » d'un WAV : { debut, taille } ou null. */
+function trouverDonneesWav(octets) {
+  if (!octets || octets.length < 44) return null;
+  const vue = new DataView(octets.buffer, octets.byteOffset, octets.byteLength);
+  let pos = 12;
+  while (pos + 8 <= octets.length) {
+    const id = String.fromCharCode(octets[pos], octets[pos + 1], octets[pos + 2], octets[pos + 3]);
+    let taille = vue.getUint32(pos + 4, true);
+    if (id === 'data') {
+      if (taille === 0 || pos + 8 + taille > octets.length) taille = octets.length - (pos + 8); // en-tête « flux » ou tronqué
+      return { debut: pos + 8, taille };
+    }
+    pos += 8 + taille + (taille % 2);
   }
   return null;
+}
+
+/** Colle plusieurs WAV (24 kHz mono 16 bits) en un seul, avec une courte pause entre eux. */
+function assemblerWav(listeWav, pauseMs = 350) {
+  const morceaux = listeWav.map(trouverDonneesWav);
+  if (morceaux.some(m => !m)) return null;
+  const octetsPause = Math.round(24000 * 2 * (pauseMs / 1000)) & ~1;
+  const total = morceaux.reduce((t, m) => t + m.taille, 0) + octetsPause * (listeWav.length - 1);
+  const pcm = new Uint8Array(total);
+  let pos = 0;
+  morceaux.forEach((m, i) => {
+    pcm.set(listeWav[i].subarray(m.debut, m.debut + m.taille), pos);
+    pos += m.taille;
+    if (i < listeWav.length - 1) pos += octetsPause; // silence (octets à 0)
+  });
+  return construireWav(pcm, 24000);
+}
+
+function dureeWavSecondes(octets) {
+  const m = trouverDonneesWav(octets);
+  return m ? m.taille / 48000 : 0;
 }
 
 /** LOT 125 — autorise la lecture écran éteint / appli en arrière-plan. Le plugin
@@ -298,13 +447,13 @@ function jouerFichierEtAttendre(uri, session) {
       let aCommence = false;
       // ⚠️ Limite connue d'expo-audio (issue GitHub expo/expo#41852) : sur
       // certains appareils, après un usage répété, l'évènement
-      // "didJustFinish" peut cesser de se déclencher. D'où le garde-fou de 3 min.
+      // "didJustFinish" peut cesser de se déclencher. D'où le garde-fou de 25 min.
       abonnement = lecteur.addListener('playbackStatusUpdate', status => {
         if (status.playing) aCommence = true;
         // on ignore un « fini » périmé hérité du segment précédent (juste après replace)
         if (status.didJustFinish && (aCommence || Date.now() - debut > 1500)) finir();
       });
-      garde = setTimeout(finir, 180000);
+      garde = setTimeout(finir, 25 * 60 * 1000); // garde-fou : un fichier de briefing peut durer plusieurs minutes
       lecteur.play();
     } catch (e) {
       finir();
@@ -358,6 +507,7 @@ export async function parlerAvecVoixKira(texte, { onDebut, onFin } = {}) {
   // Gemini met visiblement trop de temps à répondre (réseau lent ce
   // jour-là), on bascule sur la voix système pour TOUT le message plutôt
   // que de faire attendre David indéfiniment.
+  await assurerVoixKira(); // LOT 126 : voix personnalisée (créée une seule fois, puis instantané)
   const premierSegmentPromesse = genererAudioGemini(segments[0], 0);
   const delaiDepasse = await Promise.race([
     premierSegmentPromesse.then(() => false),
@@ -431,22 +581,40 @@ export function voixKiraEnCours() {
 //  lecture démarre ensuite instantanément et sans coupure possible.
 // ═══════════════════════════════════════════
 
-/** Génère l'audio de tout le texte (2 segments à la fois pour ménager la limite
- * de débit de Gemini). Retourne { segments, uris } ; une uri est null si ce
- * segment a échoué (il sera alors lu avec la voix du téléphone). */
+/** Génère l'audio de tout le texte et l'assemble en UN SEUL fichier WAV continu.
+ *
+ * Pourquoi un seul fichier ? Écran éteint, c'est le téléphone (pas l'appli) qui lit
+ * le son : il n'a plus besoin que l'appli enchaîne des morceaux un par un. Et la
+ * voix de Kira est celle du même fichier du début à la fin.
+ *
+ * Retourne { segments, complet, v } ; `complet` vaut null si la génération a échoué
+ * (la lecture se fera alors en direct). */
 export async function preparerAudioPersistant(texte, { dossier = 'briefing_audio', onProgres } = {}) {
-  const segments = segmentsAvecDebutCourt(texte);
+  await assurerVoixKira(); // la voix de Kira doit exister AVANT de générer
+  // morceaux de ≤ 900 caractères : assez courts pour éviter la coupure interne de ~500 jetons
+  // signalée par Google, assez longs pour limiter le nombre de requêtes
+  const segments = decouperEnSegments(texte, 900);
   const rep = new Directory(Paths.document, dossier);
   if (!rep.exists) rep.create({ idempotent: true });
-  const uris = new Array(segments.length).fill(null);
+
+  const octets = new Array(segments.length).fill(null);
   let faits = 0;
   const faire = async i => {
-    uris[i] = await genererAudioGemini(segments[i], i, new File(rep, `seg_${i}.wav`));
-    if (uris[i]) { faits += 1; onProgres?.(faits, segments.length); }
+    let wav = await genererOctetsGemini(segments[i]);
+    // coupure signalée par Google sur les longs textes : l'audio est bien trop court
+    // pour le texte (≈ 15 caractères par seconde) → on refait en deux moitiés
+    if (wav && segments[i].length > 300 && dureeWavSecondes(wav) < (segments[i].length / 15) * 0.55) {
+      const moities = decouperEnSegments(segments[i], Math.ceil(segments[i].length / 2) + 40);
+      const parties = [];
+      for (const m of moities) parties.push(await genererOctetsGemini(m));
+      const colle = parties.every(Boolean) ? assemblerWav(parties, 120) : null;
+      if (colle) wav = colle;
+    }
+    octets[i] = wav;
+    if (wav) { faits += 1; onProgres?.(faits, segments.length); }
   };
 
-  // LOT 125 — le 1er segment est généré SEUL : c'est lui qui fixe le modèle de voix pour
-  // tout le briefing (sinon deux segments en parallèle pouvaient choisir deux modèles).
+  // le 1er morceau est généré SEUL (il « installe » le modèle), puis 2 à la fois
   await faire(0);
   let suivant = 1;
   const ouvrier = async () => {
@@ -457,33 +625,35 @@ export async function preparerAudioPersistant(texte, { dossier = 'briefing_audio
     }
   };
   await Promise.all([ouvrier(), ouvrier()]);
-  // 2e passe, un par un, pour les segments qui auraient échoué
-  for (let i = 0; i < segments.length; i++) if (!uris[i]) await faire(i);
-  return { segments, uris, v: 2 }; // v2 : une seule voix (les audios v1, à voix mélangées, sont refaits)
+  for (let i = 0; i < segments.length; i++) if (!octets[i]) await faire(i); // 2e passe pour les ratés
+
+  if (!octets.every(Boolean)) return { segments, complet: null, v: 3 };
+  const colle = assemblerWav(octets, 350);
+  if (!colle) return { segments, complet: null, v: 3 };
+  const fichier = new File(rep, 'briefing_complet.wav');
+  try { if (fichier.exists) await fichier.delete(); } catch (e) { /* rien */ }
+  await fichier.create();
+  await fichier.write(colle);
+  return { segments, complet: fichier.uri, v: 3 }; // v3 : fichier unique, voix personnalisée
 }
 
-/** Vrai si tous les fichiers audio préparés existent encore sur le téléphone. */
+/** Vrai si l'audio préparé existe encore sur le téléphone. */
 export function audioPrepareValide(prep) {
   try {
-    return prep?.v === 2 && !!prep?.uris?.length && prep.uris.length === prep.segments?.length && prep.uris.every(u => u && new File(u).exists);
+    return prep?.v === 3 && !!prep?.complet && new File(prep.complet).exists;
   } catch (e) {
     return false;
   }
 }
 
-/** Lit un audio préparé (voir preparerAudioPersistant), segment après segment. */
+/** Lit l'audio préparé : UN fichier, lu de bout en bout par le téléphone. */
 export async function parlerDepuisAudioPrepare(prep, { onDebut, onFin } = {}) {
   arreterVoixKira();
   const session = ++sessionActuelle;
   enCoursDeLecture = true;
   onDebut?.();
   await configurerLectureArrierePlan(); // LOT 125 : lecture écran éteint
-  for (let i = 0; i < prep.segments.length; i++) {
-    if (session !== sessionActuelle) return; // annulé entre-temps
-    const uri = prep.uris[i];
-    if (uri) await jouerFichierEtAttendre(uri, session);
-    else await directParExpoSpeech(prep.segments[i], session);
-  }
+  await jouerFichierEtAttendre(prep.complet, session);
   if (session === sessionActuelle) {
     libererLecteur();
     enCoursDeLecture = false;

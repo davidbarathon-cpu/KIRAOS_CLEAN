@@ -16,6 +16,7 @@ import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
 import { VerreView } from '../components/VerreView'; // LOT 105
+import { BandeauModule } from '../components/BandeauModule'; // LOT 129
 import { enregistrerSession, getStatistiques } from '../utils/minuteurHistorique';
 import { programmerNotificationDansSecondes, annulerNotifications } from '../utils/notifications';
 
@@ -119,6 +120,7 @@ export default function MinuteurScreen({ navigation }) {
       </View>
 
       <View style={styles.content}>
+        <BandeauModule couleur={mode.couleur} emoji="⏱️" titre={mode.label} sous={`${stats.pomodorosAujourdhui} pomodoro(s) aujourd'hui · ${stats.minutesSemaine} min cette semaine`} hauteur={96} />
         <View style={styles.modesRow}>
           {MODES.map(m => (
             <TouchableOpacity

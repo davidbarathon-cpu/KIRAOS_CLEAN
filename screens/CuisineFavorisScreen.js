@@ -15,6 +15,7 @@ import { PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
 import { VerreView } from '../components/VerreView'; // LOT 105
+import { BandeauModule } from '../components/BandeauModule'; // LOT 129
 
 // LOT 88 — construit un texte lisible pour le partage natif (WhatsApp, SMS,
 // mail...), même esprit que l'export PDF santé/guitare existant mais sans
@@ -122,6 +123,7 @@ export default function CuisineFavorisScreen({ navigation }) {
         <Text style={styles.headerTitle}>⭐ Mes recettes favorites</Text>
       </View>
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 40 }}>
+        <BandeauModule couleur="#FBBF24" emoji="⭐" titre="Mes favorites" sous={favoris.length ? `${favoris.length} recette(s) gardée(s) au chaud` : 'Garde ici tes recettes préférées'} />
         {favoris.length === 0 ? (
           <Text style={{ color: '#666677', fontSize: 13, textAlign: 'center', marginTop: 40 }}>
             Pas encore de recette favorite. Ouvre une recette du jour dans Cuisine et appuie sur

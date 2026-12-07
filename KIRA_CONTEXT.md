@@ -2010,3 +2010,7 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 - **Cause** : `preparerBriefingAutomatiquement` n'était lancée que 8 s après l'ouverture de l'accueil, une seule fois par processus (`autoDejaLance`). Si Kira était déjà en mémoire depuis la veille (simple retour au premier plan), rien ne se déclenchait ; et ouvrir le briefing dans les 8 premières secondes tombait avant le lancement.
 - **Corrections** : lancement 3 s après l'ouverture ET à chaque retour au premier plan (`AppState` → `active`) entre 5 h et 12 h ; plus de verrou « une fois par processus » : une seule préparation à la fois (promesse partagée), arrêt immédiat si le briefing du jour a déjà son audio, répit de 10 min après une tentative pour éviter les boucles.
 - Limite connue : la voix longue prend ~1–2 min à générer ; si David ouvre Kira et va tout de suite sur le briefing, il verra la progression. Une vraie préparation pendant son sommeil exigerait une tâche de fond native (🔴).
+
+## LOT 129 — 🟢 En ligne — Bandeaux sur Minuteur, Météo et Cuisine favoris (07/12/2026)
+- `BandeauModule` ajouté : Minuteur (couleur du mode en cours, pomodoros du jour + minutes de la semaine, hauteur 96 pour laisser la place à l'anneau), Météo (icône météo réelle, « 17° · Ville », condition ; présent sur les 3 onglets), Cuisine favoris (⭐ doré, nombre de recettes).
+- Tous les modules principaux ont maintenant leur bandeau.

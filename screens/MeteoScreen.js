@@ -16,6 +16,7 @@ import { getTheme, PALETTE } from '../utils/theme';
 import { useKiraTheme } from '../utils/useTheme';
 import { FondModule } from '../components/FondModule'; // LOT 103
 import { VerreView } from '../components/VerreView'; // LOT 105
+import { BandeauModule } from '../components/BandeauModule'; // LOT 129
 import { getMeteoReelle } from '../utils/weatherCaller';
 import { getPhaseLunaireActuelle, getProchainesPhasesPrincipales } from '../utils/moonPhase';
 import { cacherMeteoPourWidget, refreshKiraWidget } from '../utils/widgetUpdater';
@@ -181,6 +182,7 @@ export default function MeteoScreen({ navigation }) {
       </View>
 
       <ScrollView contentContainerStyle={{ padding: 16, paddingBottom: 60 }}>
+        <BandeauModule couleur={PALETTE.blue} emoji={meteo.icon || '⛅'} titre={`${meteo.temp}° · ${meteo.ville || 'Météo'}`} sous={meteo.condition} />
         {tab === 'now' && (
           <View>
             <View style={styles.nowBox}>

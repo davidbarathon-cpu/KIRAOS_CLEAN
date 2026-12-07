@@ -2014,3 +2014,11 @@ nouveau à tester ou une nouvelle idée de fonctionnalité pour le lot 79.
 ## LOT 129 — 🟢 En ligne — Bandeaux sur Minuteur, Météo et Cuisine favoris (07/12/2026)
 - `BandeauModule` ajouté : Minuteur (couleur du mode en cours, pomodoros du jour + minutes de la semaine, hauteur 96 pour laisser la place à l'anneau), Météo (icône météo réelle, « 17° · Ville », condition ; présent sur les 3 onglets), Cuisine favoris (⭐ doré, nombre de recettes).
 - Tous les modules principaux ont maintenant leur bandeau.
+
+## LOT 130 — 🟢 En ligne — Minuteur : gros chiffres + vrai minuteur qui sonne (07/12/2026)
+- Retour de David (capture) : le temps dans l'anneau était minuscule (`ProgressRing` : texte fixe 11 px) ; demande d'un vrai minuteur « on lui donne le temps et il sonne ».
+- `components/Shared.js` : `ProgressRing` accepte une prop `fontSize` (défaut inchangé → autres écrans intacts).
+- `screens/MinuteurScreen.js` refait : anneau 280 px, chiffres 60 px (44 px au-delà d'1 h) ; 4e mode « ⏲️ Minuteur » avec réglage heures/minutes/secondes (▲▼) + raccourcis 1/3/5/10/15/30 min/1 h, durée mémorisée (`minuteur_perso`).
+- Décompte calculé sur l'HEURE DE FIN (plus de « −1 s par tic ») → juste même écran éteint ; l'état est gardé hors du composant → le minuteur continue quand on quitte l'écran (avant : le bouton retour l'annulait).
+- Fin : app ouverte → sonnerie en boucle (`assets/sounds/alarme_minuteur.wav`, ~6 s, générée par script : 3 séries de 3 notes) + vibration + carte « Terminé ! / Arrêter la sonnerie » (coupure auto après 90 s) ; app fermée/verrouillée → notification programmée au départ (son de notification par défaut). Terminé pendant qu'on était ailleurs : carte « Terminé » silencieuse à l'ouverture.
+- Limite : une sonnerie longue en arrière-plan avec app fermée nécessiterait un son de canal de notification personnalisé (🔴, natif) ; la notification utilise le son standard.

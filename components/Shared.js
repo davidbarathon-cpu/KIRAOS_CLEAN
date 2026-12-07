@@ -60,7 +60,7 @@ export function ProgressBar({ value, max, color = PALETTE.purple, height = 5 }) 
 }
 
 // ── Anneau de progression circulaire (SVG) ──
-export function ProgressRing({ value, max, color = PALETTE.purple, size = 56, label = '' }) {
+export function ProgressRing({ value, max, color = PALETTE.purple, size = 56, label = '', fontSize }) {
   const r = (size - 10) / 2;
   const circ = 2 * Math.PI * r;
   const pct = Math.min(value / Math.max(max, 1), 1);
@@ -91,8 +91,8 @@ export function ProgressRing({ value, max, color = PALETTE.purple, size = 56, la
       />
       <SvgText
         x={size / 2}
-        y={size / 2 + 4}
-        fontSize={size > 50 ? 11 : 9}
+        y={size / 2 + (fontSize ? fontSize * 0.35 : 4)}
+        fontSize={fontSize || (size > 50 ? 11 : 9)}
         fontWeight="700"
         fill="#fff"
         textAnchor="middle"

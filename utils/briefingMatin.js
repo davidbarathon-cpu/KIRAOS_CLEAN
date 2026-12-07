@@ -197,7 +197,8 @@ export async function preparerBriefingMatin({ forcer = false, onEtape } = {}) {
 // ═══════════════════════════════════════════
 
 let audioEnPreparation = null; // évite deux générations en parallèle
-let autoDejaLance = false;
+let autoEnCours = null;      // préparation automatique en cours (une seule à la fois)
+let autoDerniereTentative = 0; // pour ne pas réessayer en boucle après un échec
 
 /** Y a-t-il une voix naturelle (Gemini) pour préparer l'audio ? */
 export async function audioPreparable() {
@@ -256,16 +257,26 @@ export async function setBriefingAuto(actif) {
  * déjà fait, prépare le texte puis la voix du briefing, en silence. Une seule
  * fois par lancement de l'appli.
  */
-export async function preparerBriefingAutomatiquement() {
-  if (autoDejaLance) return;
+export function preparerBriefingAutomatiquement() {
+  if (autoEnCours) return autoEnCours;
   const h = new Date().getHours();
-  if (h < 5 || h >= 12) return;
-  if (!(await briefingAutoActive())) return;
-  autoDejaLance = true;
-  try {
-    const briefing = await preparerBriefingMatin({});
-    await preparerAudioDuBriefing(briefing);
-  } catch (e) {
-    console.warn('Préparation automatique du briefing échouée:', e.message);
-  }
+  if (h < 5 || h >= 12) return Promise.resolve();
+  // après une tentative récente (réussie ou non), on laisse 10 min de répit
+  // — sauf si le briefing du jour est déjà prêt (le test ci-dessous est alors instantané)
+  autoEnCours = (async () => {
+    try {
+      if (!(await briefingAutoActive())) return;
+      const memo = await getBriefingMemorise();
+      if (memo && briefingAAudioPret(memo)) return; // déjà tout prêt
+      if (Date.now() - autoDerniereTentative < 10 * 60 * 1000) return;
+      autoDerniereTentative = Date.now();
+      const briefing = memo || (await preparerBriefingMatin({}));
+      await preparerAudioDuBriefing(briefing);
+    } catch (e) {
+      console.warn('Préparation automatique du briefing échouée:', e.message);
+    } finally {
+      autoEnCours = null;
+    }
+  })();
+  return autoEnCours;
 }

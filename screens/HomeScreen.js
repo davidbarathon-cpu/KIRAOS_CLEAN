@@ -11,6 +11,7 @@
 import { useFocusEffect } from '@react-navigation/native';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
+  AppState,
   RefreshControl,
   ScrollView,
   StyleSheet,
@@ -152,8 +153,15 @@ export default function HomeScreen({ navigation }) {
   // qu'il soit prêt à lire dès que tu l'ouvres. Attend 8 s que l'accueil soit
   // bien chargé (météo, mise à jour) avant de lancer les appels réseau.
   useEffect(() => {
-    const t = setTimeout(() => { preparerBriefingAutomatiquement(); }, 8000);
-    return () => clearTimeout(t);
+    // LOT 128 : 3 s après l'ouverture, ET à chaque retour dans l'app (téléphone
+    // déverrouillé alors que Kira dormait en arrière-plan) — avant, seul le
+    // démarrage à froid déclenchait la préparation, donc rien le matin si
+    // Kira était déjà « ouverte » depuis la veille.
+    const t = setTimeout(() => { preparerBriefingAutomatiquement(); }, 3000);
+    const abo = AppState.addEventListener('change', etat => {
+      if (etat === 'active') preparerBriefingAutomatiquement();
+    });
+    return () => { clearTimeout(t); abo.remove(); };
   }, []);
 
   useEffect(() => {

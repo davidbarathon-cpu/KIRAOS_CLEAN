@@ -56,7 +56,7 @@ const MODELES_TTS = ['gemini-3.8-flash-lite-tts', 'gemini-3.1-flash-tts-preview'
 let modeleTtsMemorise = null;
 const VOIX_PAR_DEFAUT = 'Sulafat';
 const TAILLE_SEGMENT_MAX = 350; // caractères — bien sous les limites documentées
-const DELAI_MAX_PREMIER_SEGMENT_MS = 10000; // au-delà, on abandonne Gemini pour ce message
+const DELAI_MAX_PREMIER_SEGMENT_MS = 15000; // LOT 127 : le modèle complet (voix personnalisée) est un peu plus lent que le « lite » // au-delà, on abandonne Gemini pour ce message
 
 // Sélection restreinte parmi les 30 voix du catalogue Gemini — celles qui
 // correspondent le mieux à une voix d'assistant chaleureuse. Liste complète
@@ -175,7 +175,11 @@ function segmentsAvecDebutCourt(texte) {
 // ═══════════════════════════════════════════
 
 const CLE_VOIX_DESIGNEE = 'kira_voix_designee';
-const MODELE_VOIX_DESIGNEE = 'gemini-3.8-flash-lite-tts';
+// Google (HTTP 400 constaté sur l'appareil) : « Model 'gemini-3.8-flash-lite-tts' does not support
+// Prompted Voice Design. Omit 'model' to use the default. » → on n'envoie PAS de modèle à la création,
+// et on synthétise ensuite avec le modèle complet de la doc Voice design (exemple officiel).
+const MODELE_VOIX_DESIGNEE = 'gemini-3.8-flash-tts';
+const VERSION_CREATION_VOIX = 2; // les échecs enregistrés par une version plus ancienne sont ignorés
 const DESCRIPTION_VOIX_KIRA =
   'A warm, friendly French woman in her early thirties with a natural Parisian accent, a clear and steady voice, gently playful and smiling, with precise diction.';
 const DELAI_NOUVELLE_TENTATIVE_VOIX_MS = 24 * 3600 * 1000;
@@ -224,7 +228,7 @@ export async function assurerVoixKira({ forcer = false } = {}) {
     const deja = await lireVoixDesignee();
     if (deja) return deja;
     const stockee = await getData(CLE_VOIX_DESIGNEE);
-    if (stockee?.echecT && Date.now() - stockee.echecT < DELAI_NOUVELLE_TENTATIVE_VOIX_MS) return null;
+    if (stockee?.echecT && stockee.v === VERSION_CREATION_VOIX && Date.now() - stockee.echecT < DELAI_NOUVELLE_TENTATIVE_VOIX_MS) return null;
   }
 
   const variantes = [
@@ -239,7 +243,7 @@ export async function assurerVoixKira({ forcer = false } = {}) {
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': apiKey },
         body: JSON.stringify({
           store: true,
-          voice: { model: MODELE_VOIX_DESIGNEE, type: 'prompted', display_name: 'Kira', ...v, prompted: { input: DESCRIPTION_VOIX_KIRA } },
+          voice: { type: 'prompted', display_name: 'Kira', ...v, prompted: { input: DESCRIPTION_VOIX_KIRA } },
         }),
       });
       const texte = await res.text();
@@ -260,7 +264,7 @@ export async function assurerVoixKira({ forcer = false } = {}) {
   voixDesigneeMemo = null;
   diagVoix.etat = 'standard';
   diagVoix.erreur = derniereErreur;
-  await setData(CLE_VOIX_DESIGNEE, { echecT: Date.now(), erreur: derniereErreur });
+  await setData(CLE_VOIX_DESIGNEE, { echecT: Date.now(), erreur: derniereErreur, v: VERSION_CREATION_VOIX });
   return null;
 }
 
@@ -306,7 +310,7 @@ async function genererOctetsGeminiUneFois(texte) {
               voixDesigneeMemo = null;
               diagVoix.etat = 'standard';
               diagVoix.erreur = `voix personnalisée refusée (HTTP ${res.status})`;
-              await setData(CLE_VOIX_DESIGNEE, { echecT: Date.now(), erreur: diagVoix.erreur });
+              await setData(CLE_VOIX_DESIGNEE, { echecT: Date.now(), erreur: diagVoix.erreur, v: VERSION_CREATION_VOIX });
             } else modeleTtsMemorise = null;
           }
           continue;
